@@ -19,7 +19,10 @@ export const ResponsiveCluster: React.FC<ResponsiveClusterProps> = ({
   minParentWidth,
   gap = 8,
   className = "",
+  orientation = "horizontal",
+  overflowIcon,
 }) => {
+  const isVertical = orientation === "vertical";
   const containerRef = React.useRef<HTMLDivElement>(null);
   const moreBtnRef = React.useRef<HTMLButtonElement>(null);
   const [collapsedIds, setCollapsedIds] = React.useState<Set<string>>(new Set());
@@ -35,29 +38,30 @@ export const ResponsiveCluster: React.FC<ResponsiveClusterProps> = ({
     if (!el) return;
 
     const checkOverflow = () => {
-      const containerWidth = el.clientWidth;
-      if (containerWidth <= 0) return;
+      const containerSize = isVertical ? el.clientHeight : el.clientWidth;
+      if (containerSize <= 0) return;
 
       const isCollapsible = (item: ResponsiveClusterItem) =>
         item.collapsible !== false && !item.permanent && item.showAsAction !== "always";
 
-      // Calculate width for each item using accurately pre-measured widths
-      const getItemWidth = (item: ResponsiveClusterItem) => {
+      // Calculate size for each item using accurately pre-measured dimensions
+      const getItemSize = (item: ResponsiveClusterItem) => {
         const measured = itemWidthsRef.current.get(item.id);
         if (measured && measured > 0) return measured + gap;
+        if (isVertical) return 28 + gap;
         return (item.label && item.label.length > 5 ? 70 : 32) + gap;
       };
 
-      const totalRequired = items.reduce((acc, it) => acc + getItemWidth(it), 0);
+      const totalRequired = items.reduce((acc, it) => acc + getItemSize(it), 0);
 
       // Check if everything fits
-      if (containerWidth >= totalRequired) {
+      if (containerSize >= totalRequired) {
         setCollapsedIds(new Set());
         return;
       }
 
-      const moreBtnWidth = showOverflowMenu ? 28 + gap : 0;
-      const availableSpace = Math.max(0, containerWidth - (showOverflowMenu ? moreBtnWidth : 0));
+      const moreBtnSize = showOverflowMenu ? 28 + gap : 0;
+      const availableSpace = Math.max(0, containerSize - (showOverflowMenu ? moreBtnSize : 0));
 
       // Items marked showAsAction: "never" are always collapsed
       const nextCollapsed = new Set<string>();
@@ -69,7 +73,7 @@ export const ResponsiveCluster: React.FC<ResponsiveClusterProps> = ({
 
       // Filter collapsible candidate items
       const candidates = items
-        .map((item, index) => ({ item, index, width: getItemWidth(item) }))
+        .map((item, index) => ({ item, index, width: getItemSize(item) }))
         .filter(({ item }) => isCollapsible(item) && item.showAsAction !== "never");
 
       // Sort: lowest priority collapses first; if equal priority, higher index (rightmost) collapses first
@@ -145,18 +149,20 @@ export const ResponsiveCluster: React.FC<ResponsiveClusterProps> = ({
   const centerItems = items.filter((it) => it.align === "center").sort(sortByOrder);
   const endItems = items.filter((it) => it.align === "end").sort(sortByOrder);
 
-  const renderItemNode = (item: ResponsiveClusterItem, origin: string) => {
+  const renderItemNode = (item: ResponsiveClusterItem, origin: string, omitTrailingGap = false) => {
     const isVisible = isItemVisible(item);
     return (
       <div
         key={item.id}
         style={{
-          maxWidth: isVisible ? 240 : 0,
+          maxWidth: isVertical ? undefined : isVisible ? 240 : 0,
+          maxHeight: isVertical ? (isVisible ? 240 : 0) : undefined,
           opacity: isVisible ? 1 : 0,
           transform: isVisible ? "scale(1)" : "scale(0.85)",
           pointerEvents: isVisible ? "auto" : "none",
           marginLeft: isVisible ? undefined : 0,
-          marginRight: isVisible ? gap : 0,
+          marginRight: !isVertical && isVisible && !omitTrailingGap ? gap : 0,
+          marginBottom: isVertical && isVisible && !omitTrailingGap ? gap : 0,
         }}
         className={`overflow-hidden whitespace-nowrap transition-all duration-200 ease-out flex items-center shrink-0 ${origin}`}
       >
@@ -200,29 +206,32 @@ export const ResponsiveCluster: React.FC<ResponsiveClusterProps> = ({
           opacity: isDimmedOut ? 0 : 1,
           pointerEvents: isDimmedOut ? "none" : "auto",
         }}
-        className={`flex items-center ${endItems.length > 0 || centerItems.length > 0 ? "justify-between" : "justify-start"} w-full min-w-0 whitespace-nowrap transition-opacity duration-200 ease-out ${className}`}
+        className={`flex ${isVertical ? "flex-col items-center h-full min-h-0" : "items-center w-full min-w-0"} ${endItems.length > 0 || centerItems.length > 0 ? "justify-between" : "justify-start"} whitespace-nowrap transition-opacity duration-200 ease-out ${className}`}
       >
         {/* Start cluster */}
-        <div className="flex items-center shrink-0 whitespace-nowrap">
-          {startItems.map((item) => renderItemNode(item, "origin-left"))}
+        <div className={`flex ${isVertical ? "flex-col items-center" : "items-center"} shrink-0 whitespace-nowrap`}>
+          {startItems.map((item) => renderItemNode(item, isVertical ? "origin-top" : "origin-left"))}
         </div>
 
         {/* Center cluster */}
         {centerItems.length > 0 && (
-          <div className="flex items-center justify-center shrink-0 whitespace-nowrap">
+          <div className={`flex ${isVertical ? "flex-col items-center" : "items-center"} justify-center shrink-0 whitespace-nowrap`}>
             {centerItems.map((item) => renderItemNode(item, "origin-center"))}
           </div>
         )}
 
         {/* End cluster */}
-        <div className="flex items-center justify-end shrink-0 whitespace-nowrap">
-          {endItems.map((item) => renderItemNode(item, "origin-right"))}
+        <div className={`flex ${isVertical ? "flex-col items-center" : "items-center"} justify-end shrink-0 whitespace-nowrap`}>
+          {endItems.map((item, idx) =>
+            renderItemNode(item, isVertical ? "origin-bottom" : "origin-right", !hasOverflow && idx === endItems.length - 1)
+          )}
 
           {/* Overflow '...' Button */}
           {showOverflowMenu && (
             <div
               style={{
-                maxWidth: hasOverflow ? 40 : 0,
+                maxWidth: isVertical ? undefined : hasOverflow ? 40 : 0,
+                maxHeight: isVertical ? (hasOverflow ? 40 : 0) : undefined,
                 opacity: hasOverflow ? 1 : 0,
                 transform: hasOverflow ? "scale(1)" : "scale(0.85)",
                 pointerEvents: hasOverflow ? "auto" : "none",
@@ -238,7 +247,7 @@ export const ResponsiveCluster: React.FC<ResponsiveClusterProps> = ({
                 title="More actions"
                 className="!h-7 !w-7 !p-0 !rounded-md !flex !items-center !justify-center cursor-pointer"
               >
-                <MoreHoriz sx={{ fontSize: 16 }} />
+                {overflowIcon ?? <MoreHoriz sx={{ fontSize: 16 }} />}
               </Chip>
 
               <div
@@ -250,7 +259,6 @@ export const ResponsiveCluster: React.FC<ResponsiveClusterProps> = ({
                   onClose={() => setIsMenuOpen(false)}
                   anchorEl={moreBtnRef.current}
                   placement="bottom-end"
-                  title="More Actions"
                   items={menuItems}
                 />
               </div>

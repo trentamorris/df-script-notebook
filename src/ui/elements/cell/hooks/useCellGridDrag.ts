@@ -5,13 +5,15 @@ import { calculateEdgeScrollVelocity } from "../../../../utils/dragUtils";
 import { getScrollableAncestor } from "../../../../utils/layoutUtils";
 import { usePointerDrag } from "../../../../hooks/usePointerDrag";
 import {
+  ResizeDirection,
   calculateGridSteps,
   calculateCellMoveCoordinates,
-  calculateCellResizeDimensions,
+  calculateCellResizeLayout,
 } from "../utils/generalUtils";
 
 interface DragSession {
   initialLayout: CellLayout;
+  direction?: ResizeDirection;
   grabOffsetX?: number;
   grabOffsetY?: number;
   scrollXEl: HTMLElement | null;
@@ -108,21 +110,21 @@ export function useCellGridDrag({
     const gridRect = container.getBoundingClientRect();
     const { colStepPx, rowStepPx } = calculateGridSteps(gridRect.width, totalCols, rowHeight, gapPx);
 
-    const { w, h } = calculateCellResizeDimensions({
+    const { x, y, w, h } = calculateCellResizeLayout({
       clientX,
       clientY,
       gridRect,
       scrollLeft: container.scrollLeft,
       scrollTop: container.scrollTop,
-      originX: session.initialLayout.x,
-      originY: session.initialLayout.y,
+      initialLayout: session.initialLayout,
+      direction: session.direction ?? "se",
       colStepPx,
       rowStepPx,
       totalCols,
     });
 
-    setLiveLayout((prev) => ({ ...(prev ?? session.initialLayout), w, h }));
-    onUpdateLayout?.(cellId, { w, h });
+    setLiveLayout((prev) => ({ ...(prev ?? session.initialLayout), x, y, w, h }));
+    onUpdateLayout?.(cellId, { x, y, w, h });
   }, [cellElementRef, totalCols, rowHeight, gapPx, cellId, onUpdateLayout]);
 
   // --- Move Pointer Drag ---
@@ -163,8 +165,10 @@ export function useCellGridDrag({
     },
   });
 
+  const resizeDirectionRef = React.useRef<ResizeDirection>("se");
+
   // --- Resize Pointer Drag ---
-  const { startDrag: handleResizePointerDown } = usePointerDrag({
+  const { startDrag: startResizeDrag } = usePointerDrag({
     cursor: "se-resize",
     canStart: () => Boolean(isGridCanvasMode && onUpdateLayout),
     onStart: (e) => {
@@ -173,6 +177,7 @@ export function useCellGridDrag({
 
       const session: DragSession = {
         initialLayout: { ...baseLayout },
+        direction: resizeDirectionRef.current,
         scrollXEl: getScrollableAncestor({ el: cellElementRef.current, axis: "x" }),
         scrollYEl: getScrollableAncestor({ el: cellElementRef.current, axis: "y" }),
         currentClientX: e.clientX,
@@ -198,6 +203,14 @@ export function useCellGridDrag({
       onInteractionChange?.(false);
     },
   });
+
+  const handleResizePointerDown = React.useCallback(
+    (e: React.PointerEvent, direction: ResizeDirection = "se") => {
+      resizeDirectionRef.current = direction;
+      startResizeDrag(e);
+    },
+    [startResizeDrag]
+  );
 
   return {
     isMoving,

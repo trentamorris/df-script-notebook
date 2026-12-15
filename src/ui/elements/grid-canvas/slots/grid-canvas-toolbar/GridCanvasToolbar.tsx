@@ -6,6 +6,8 @@ import {
   Tune,
   AutoAwesomeMosaic,
   MoreHoriz,
+  Menu as MenuIcon,
+  KeyboardArrowDown,
 } from "@mui/icons-material";
 import { ScrollableCanvas, ScrollableCanvasHandle } from "../../../..";
 import { Chip, PanelNavigation } from "../../../..";
@@ -31,92 +33,99 @@ const GRID_PRESETS = [
 export const GridCanvasDimensionsFlyout = React.forwardRef<
   HTMLDivElement,
   GridCanvasDimensionsFlyoutProps
->(({ gridConfig: propGridConfig, onUpdateGridConfig: propOnUpdateGridConfig, show: propShow, className = "", ...props }, ref) => {
-  const ctx = useGridCanvas();
-  const gridConfig = propGridConfig ?? ctx.gridConfig;
-  const onUpdateGridConfig = propOnUpdateGridConfig ?? ctx.onUpdateGridConfig;
-  const isVisible = propShow !== undefined ? propShow : Boolean(ctx.showGridConfigModal);
+>(() => null);
+GridCanvasDimensionsFlyout.displayName = "GridCanvasDimensionsFlyout";
 
-  if (!isVisible) return null;
+function DimensionStepperRow({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  suffix = "",
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max?: number;
+  step?: number;
+  suffix?: string;
+  onChange: (next: number) => void;
+}) {
+  const [isEditing, setIsEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState(String(value));
+
+  const clamp = (n: number) =>
+    max !== undefined ? Math.max(min, Math.min(max, n)) : Math.max(min, n);
+
+  const commit = () => {
+    const parsed = parseInt(draft, 10);
+    if (!Number.isNaN(parsed)) {
+      onChange(clamp(parsed));
+    }
+    setIsEditing(false);
+  };
 
   return (
-    <div
-      ref={ref}
-      className={`bg-[var(--nb-bg-surface)] border-t border-[var(--nb-border-default)] px-4 md:px-8 py-2.5 animate-fade-in select-none shrink-0 z-30 ${className}`}
-      {...props}
-    >
-      <div className="w-full max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
-        <div className="flex flex-wrap items-center gap-4 text-[var(--nb-text-secondary)]">
-          <span className="font-bold text-[var(--nb-text-primary)] uppercase tracking-wider text-[10px] flex items-center gap-1">
-            <AutoAwesomeMosaic sx={{ fontSize: 13 }} /> Grid Dimensions:
+    <div className="flex items-center justify-between gap-4 w-full px-3 h-12 text-[13.5px] select-none">
+      <span className="text-[var(--nb-text-primary)] whitespace-nowrap">{label}</span>
+      <div className="flex items-center gap-1.5 shrink-0">
+        {isEditing ? (
+          <input
+            type="text"
+            inputMode="numeric"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commit();
+              if (e.key === "Escape") setIsEditing(false);
+            }}
+            autoFocus
+            style={{ width: `${Math.max(1, draft.length)}ch` }}
+            className="box-content bg-[var(--nb-bg-hover)] border border-[var(--nb-border-strong)] rounded-lg px-1.5 py-0.5 text-[var(--nb-text-primary)] text-[13.5px] text-right focus:outline-none focus:ring-0"
+          />
+        ) : (
+          <span
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              setDraft(String(value));
+              setIsEditing(true);
+            }}
+            className="text-right text-[var(--nb-text-primary)] cursor-text px-1.5 py-0.5 border border-transparent rounded-lg hover:bg-white/[0.06]"
+          >
+            {`${value}${suffix}`}
           </span>
-          <label className="flex items-center gap-1.5">
-            <span className="text-[var(--nb-text-muted)]">Columns:</span>
-            <input
-              type="number"
-              min={2}
-              max={50}
-              value={gridConfig.columns}
-              onChange={(e) =>
-                onUpdateGridConfig?.({
-                  columns: Math.max(2, Math.min(50, parseInt(e.target.value) || 12)),
-                })
-              }
-              className="w-14 bg-black/60 border border-[var(--nb-border-strong)] rounded px-2 py-0.5 text-[var(--nb-text-primary)] outline-none focus:border-[var(--nb-border-focus)]"
-            />
-          </label>
-          <label className="flex items-center gap-1.5">
-            <span className="text-[var(--nb-text-muted)]">Rows:</span>
-            <input
-              type="number"
-              min={4}
-              max={100}
-              value={gridConfig.rows}
-              onChange={(e) =>
-                onUpdateGridConfig?.({
-                  rows: Math.max(4, Math.min(100, parseInt(e.target.value) || 24)),
-                })
-              }
-              className="w-14 bg-black/60 border border-[var(--nb-border-strong)] rounded px-2 py-0.5 text-[var(--nb-text-primary)] outline-none focus:border-[var(--nb-border-focus)]"
-            />
-          </label>
-          <label className="flex items-center gap-1.5">
-            <span className="text-[var(--nb-text-muted)]">Row Height (px):</span>
-            <input
-              type="number"
-              min={20}
-              max={150}
-              value={gridConfig.rowHeight}
-              onChange={(e) =>
-                onUpdateGridConfig?.({
-                  rowHeight: Math.max(20, Math.min(150, parseInt(e.target.value) || 48)),
-                })
-              }
-              className="w-14 bg-black/60 border border-[var(--nb-border-strong)] rounded px-2 py-0.5 text-[var(--nb-text-primary)] outline-none focus:border-[var(--nb-border-focus)]"
-            />
-          </label>
-        </div>
+        )}
 
-        <div className="flex items-center gap-1.5 text-[11px]">
-          <span className="text-[var(--nb-text-subtle)] mr-1">Presets:</span>
-          {GRID_PRESETS.map((preset) => (
-            <Chip
-              key={preset.label}
-              variant="muted"
-              onClick={() =>
-                onUpdateGridConfig?.({ columns: preset.cols, rows: preset.rows })
-              }
-              className="!h-6 !px-2 font-mono text-[11px]"
-            >
-              {preset.label}
-            </Chip>
-          ))}
-        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onChange(Math.max(min, value - step));
+          }}
+          disabled={value <= min}
+          className="w-7 h-7 rounded flex items-center justify-center bg-transparent hover:bg-white/[0.12] disabled:opacity-30 text-[var(--nb-text-primary)] text-base font-medium transition-colors cursor-pointer"
+        >
+          -
+        </button>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onChange(clamp(value + step));
+          }}
+          disabled={max !== undefined && value >= max}
+          className="w-7 h-7 rounded flex items-center justify-center bg-transparent hover:bg-white/[0.12] disabled:opacity-30 text-[var(--nb-text-primary)] text-base font-medium transition-colors cursor-pointer"
+        >
+          +
+        </button>
       </div>
     </div>
   );
-});
-GridCanvasDimensionsFlyout.displayName = "GridCanvasDimensionsFlyout";
+}
 
 /**
  * Button indicating grid dimensions (e.g. 12 × 24) and toggling the dimensions flyout.
@@ -127,29 +136,114 @@ export const GridCanvasDimensionsButton = React.forwardRef<
 >(({ gridConfig: propGridConfig, active: propActive, onToggle, render, className = "", ...props }, ref) => {
   const ctx = useGridCanvas();
   const gridConfig = propGridConfig ?? ctx.gridConfig;
-  const isActive = propActive !== undefined ? propActive : Boolean(ctx.showGridConfigModal);
-  const handleToggle = onToggle ?? ctx.onToggleGridModal;
+  const onUpdateGridConfig = ctx.onUpdateGridConfig;
+  const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
+  const colViewPct = gridConfig.colWidthPct ?? Math.max(1, Math.round(100 / gridConfig.columns));
+  const rowViewPct = gridConfig.rowHeightPct ?? Math.max(1, Math.round(100 / gridConfig.rows));
+  const isOpen = Boolean(anchorEl);
+  const isActive = propActive !== undefined ? propActive : isOpen;
 
   return (
-    <Chip
-      ref={ref}
-      variant={isActive ? "active" : "default"}
-      onClick={handleToggle}
-      title="Configure Grid Dimensions (Columns x Rows)"
-      className={`!h-7 !px-2.5 !text-xs font-mono ${className}`}
-      {...props}
-    >
-      {render ? (
-        render(gridConfig.columns, gridConfig.rows)
-      ) : (
-        <>
-          <Tune sx={{ fontSize: 13 }} />
-          <span>
-            {gridConfig.columns} &times; {gridConfig.rows}
-          </span>
-        </>
-      )}
-    </Chip>
+    <>
+      <Chip
+        ref={ref}
+        variant="default"
+        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+          setAnchorEl(isOpen ? null : e.currentTarget);
+          onToggle?.();
+        }}
+        className={`!h-10 !px-3 !rounded-none !border-0 !text-xs font-mono ${isActive
+            ? "!bg-white/[0.12] !text-white"
+            : "!bg-transparent hover:!bg-white/[0.08]"
+          } ${className}`}
+        {...props}
+      >
+        {render ? (
+          render(gridConfig.columns, gridConfig.rows)
+        ) : (
+          <>
+            <Tune sx={{ fontSize: 13 }} />
+            <span>
+              {gridConfig.columns} &times; {gridConfig.rows}
+            </span>
+          </>
+        )}
+      </Chip>
+
+      <PanelNavigation
+        isOpen={isOpen}
+        onClose={() => setAnchorEl(null)}
+        anchorEl={anchorEl}
+        placement="top-end"
+        title="Grid Dimensions"
+        items={[
+          {
+            id: "columns",
+            label: "Columns",
+            disableHighlight: true,
+            render: () => (
+              <DimensionStepperRow
+                label="Columns"
+                value={gridConfig.columns}
+                min={1}
+                onChange={(columns) => onUpdateGridConfig?.({ columns })}
+              />
+            ),
+          },
+          {
+            id: "rows",
+            label: "Rows",
+            disableHighlight: true,
+            render: () => (
+              <DimensionStepperRow
+                label="Rows"
+                value={gridConfig.rows}
+                min={1}
+                onChange={(rows) => onUpdateGridConfig?.({ rows })}
+              />
+            ),
+          },
+          {
+            id: "col-view-pct",
+            label: "Column % Viewable",
+            disableHighlight: true,
+            render: () => (
+              <DimensionStepperRow
+                label="Column % viewable width"
+                value={colViewPct}
+                min={1}
+                step={1}
+                suffix="%"
+                onChange={(pct) =>
+                  onUpdateGridConfig?.({
+                    colWidthPct: pct,
+                  })
+                }
+              />
+            ),
+          },
+          {
+            id: "row-view-pct",
+            label: "Row % Viewable",
+            disableHighlight: true,
+            render: () => (
+              <DimensionStepperRow
+                label="Row % viewable height"
+                value={rowViewPct}
+                min={1}
+                step={1}
+                suffix="%"
+                onChange={(pct) =>
+                  onUpdateGridConfig?.({
+                    rowHeightPct: pct,
+                  })
+                }
+              />
+            ),
+          },
+        ]}
+      />
+    </>
   );
 });
 GridCanvasDimensionsButton.displayName = "GridCanvasDimensionsButton";
@@ -186,6 +280,7 @@ export const GridCanvasPageSection = React.forwardRef<
   const onAddPage = propOnAddPage ?? ctx.onAddPage;
 
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+  const [tabMenuState, setTabMenuState] = React.useState<{ pageId: string; anchorEl: HTMLElement } | null>(null);
   const moreButtonRef = React.useRef<HTMLButtonElement>(null);
   const scrollableRef = React.useRef<ScrollableCanvasHandle>(null);
   const tabRefs = React.useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -206,97 +301,27 @@ export const GridCanvasPageSection = React.forwardRef<
       {...props}
     >
       {/* Scrollable Tabs */}
-      <ScrollableCanvas
-        ref={scrollableRef}
-        gap={6}
-        className="min-w-0 flex-1"
-        arrowBackgroundColor="var(--nb-bg-app)"
-        arrowColor="var(--nb-text-heading)"
-      >
-        {pages.map((p) => {
-          const isSelected = p.id === activePageId;
-          const isEditing = editingPageId === p.id;
-
-          return (
+      {/* Navigator & Add Actions (Left, Google Sheets style) */}
+      {(showAddButton || showNavigator) && (
+        <div className="flex items-center gap-1 shrink-0">
+          {showAddButton && (
             <Chip
-              key={p.id}
-              ref={(el: HTMLButtonElement | null) => {
-                if (el) {
-                  tabRefs.current.set(p.id, el);
-                } else {
-                  tabRefs.current.delete(p.id);
-                }
-              }}
-              variant={isSelected ? "active" : "default"}
-              onClick={() => {
-                onSelectPage?.(p.id);
-                const el = tabRefs.current.get(p.id);
-                if (el && scrollableRef.current) {
-                  scrollableRef.current.scrollToElement(el, "smooth");
-                }
-              }}
-              className={`group relative !h-7 !px-2.5 !text-xs font-sans ${
-                isSelected ? "shadow-sm font-semibold" : "opacity-80 hover:opacity-100"
-              }`}
+              onClick={onAddPage}
+              className="!h-7 !px-1.5 !bg-transparent hover:!bg-white/[0.08]"
             >
-              <DashboardCustomize
-                sx={{ fontSize: 13, opacity: isSelected ? 0.9 : 0.5 }}
-                className="shrink-0"
-              />
-              {isEditing ? (
-                <input
-                  type="text"
-                  defaultValue={p.title}
-                  onBlur={(e) => onRenamePage?.(p.id, e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") onRenamePage?.(p.id, (e.target as HTMLInputElement).value);
-                  }}
-                  autoFocus
-                  onClick={(e) => e.stopPropagation()}
-                  className="bg-black/60 border border-[var(--nb-border-strong)] rounded px-1.5 py-0.5 text-xs text-[var(--nb-text-primary)] outline-none w-24 shrink-0 font-medium"
-                />
-              ) : (
-                <span
-                  onDoubleClick={() => onSetEditingPageId?.(p.id)}
-                  title="Double click to rename"
-                  className="whitespace-nowrap select-none"
-                >
-                  {p.title}
-                </span>
-              )}
-
-              {pages.length > 1 && (
-                <span
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeletePage?.(p.id);
-                  }}
-                  className="opacity-0 group-hover:opacity-100 hover:text-[var(--cell-accent-rose)] p-0.5 rounded transition-opacity shrink-0 flex items-center ml-0.5"
-                  title="Delete Page"
-                >
-                  <Close sx={{ fontSize: 11 }} />
-                </span>
-              )}
+              <Add sx={{ fontSize: 16 }} />
             </Chip>
-          );
-        })}
-      </ScrollableCanvas>
+          )}
 
-      {/* Navigator & Add Actions */}
-      {(showNavigator || showAddButton) && (
-        <div className="flex items-center gap-1 shrink-0 pl-1.5 border-l border-[var(--nb-border-default)]">
           {showNavigator && (
             <>
               <Chip
                 ref={moreButtonRef}
                 variant={isMenuOpen ? "active" : "default"}
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                title="Navigate Canvas Pages"
-                className="!h-7 !px-1.5"
+                className="!h-7 !px-1.5 !bg-transparent hover:!bg-white/[0.08]"
               >
-                <MoreHoriz sx={{ fontSize: 16 }} />
+                <MenuIcon sx={{ fontSize: 16 }} />
               </Chip>
 
               <PanelNavigation
@@ -325,19 +350,121 @@ export const GridCanvasPageSection = React.forwardRef<
               />
             </>
           )}
-
-          {showAddButton && (
-            <Chip
-              variant="default"
-              onClick={onAddPage}
-              title="Add New Canvas Page"
-              className="!h-7 !px-1.5"
-            >
-              <Add sx={{ fontSize: 16 }} />
-            </Chip>
-          )}
         </div>
       )}
+
+      <ScrollableCanvas
+        ref={scrollableRef}
+        gap={0}
+        className="min-w-0 flex-1 [&>div]:!gap-0"
+        arrowBackgroundColor="var(--nb-bg-app)"
+        arrowColor="var(--nb-text-heading)"
+      >
+        {pages.map((p) => {
+          const isSelected = p.id === activePageId;
+          const isEditing = editingPageId === p.id;
+
+          return (
+            <Chip
+              key={p.id}
+              ref={(el: HTMLButtonElement | null) => {
+                if (el) {
+                  tabRefs.current.set(p.id, el);
+                } else {
+                  tabRefs.current.delete(p.id);
+                }
+              }}
+              variant={isSelected ? "active" : "default"}
+              onClick={() => {
+                onSelectPage?.(p.id);
+                const el = tabRefs.current.get(p.id);
+                if (el && scrollableRef.current) {
+                  scrollableRef.current.scrollToElement(el, "smooth");
+                }
+              }}
+              className={`group relative !h-10 !px-3 !rounded-none !border-0 !text-xs font-sans flex items-center gap-1 ${isSelected
+                  ? "!bg-white/[0.12] !text-white font-semibold"
+                  : "!bg-transparent hover:!bg-white/[0.06] !text-[var(--nb-text-secondary)]"
+                }`}
+            >
+              {isEditing ? (
+                <input
+                  type="text"
+                  defaultValue={p.title}
+                  onBlur={(e) => onRenamePage?.(p.id, e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") onRenamePage?.(p.id, (e.target as HTMLInputElement).value);
+                  }}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-black/60 border border-[var(--nb-border-strong)] rounded px-1.5 py-0.5 text-xs text-[var(--nb-text-primary)] outline-none w-24 shrink-0 font-medium"
+                />
+              ) : (
+                <span
+                  onDoubleClick={() => onSetEditingPageId?.(p.id)}
+                  className="whitespace-nowrap select-none"
+                >
+                  {p.title}
+                </span>
+              )}
+
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const tabEl = (e.currentTarget.closest("button") as HTMLElement) ?? e.currentTarget;
+                  setTabMenuState(
+                    tabMenuState?.pageId === p.id
+                      ? null
+                      : { pageId: p.id, anchorEl: tabEl }
+                  );
+                }}
+                className="p-0.5 rounded opacity-60 hover:opacity-100 transition-opacity shrink-0 flex items-center ml-0.5"
+              >
+                <KeyboardArrowDown sx={{ fontSize: 16, stroke: "currentColor", strokeWidth: 0.4 }} />
+              </span>
+            </Chip>
+          );
+        })}
+      </ScrollableCanvas>
+
+      <PanelNavigation
+        isOpen={Boolean(tabMenuState)}
+        onClose={() => setTabMenuState(null)}
+        anchorEl={tabMenuState?.anchorEl ?? null}
+        placement="top-start"
+        minWidth={0}
+        itemsContainerClassName="p-1.5 flex flex-col gap-0.5"
+        items={
+          tabMenuState
+            ? [
+              {
+                id: "rename",
+                label: "Rename",
+                onClick: () => {
+                  const id = tabMenuState.pageId;
+                  setTabMenuState(null);
+                  onSetEditingPageId?.(id);
+                },
+              },
+              ...(pages.length > 1
+                ? [
+                  {
+                    id: "delete",
+                    label: "Delete",
+                    onClick: () => {
+                      const id = tabMenuState.pageId;
+                      setTabMenuState(null);
+                      onDeletePage?.(id);
+                    },
+                  },
+                ]
+                : []),
+            ]
+            : []
+        }
+      />
     </div>
   );
 });
@@ -363,10 +490,10 @@ export const GridCanvasToolbar = React.forwardRef<
       ) : (
         <>
           <GridCanvasDimensionsFlyout />
-          <div className="bg-[var(--nb-bg-app)] border-t border-[var(--nb-border-cell)] px-3 md:px-5 py-1.5 flex items-center justify-between select-none shrink-0 z-30 animate-fade-in">
+          <div className="bg-[var(--nb-bg-app)] border-t border-[var(--nb-border-cell)] pl-3 md:pl-5 pr-0 py-0 h-10 flex items-center justify-between select-none shrink-0 z-30 animate-fade-in">
             <div className="w-full flex items-center justify-between gap-3">
               <GridCanvasPageSection />
-              <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap pl-2 border-l border-[var(--nb-border-default)]">
+              <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                 <GridCanvasDimensionsButton />
               </div>
             </div>

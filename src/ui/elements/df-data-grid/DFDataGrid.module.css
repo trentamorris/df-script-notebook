@@ -2,6 +2,8 @@
   /* Scrollbar & Color Tokens */
   --scroller-color: rgba(var(--rgb-white), 0.2);
   --cell-current-surface: var(--cell-current-bg, var(--cell-bg-base, #111111));
+  --row-hover-bg: rgba(var(--rgb-white), 0.04);
+  --pinned-hover-bg: color-mix(in srgb, var(--cell-current-surface) 96%, white);
   --pinned-divider-border: 1px solid var(--cell-border-subtle, rgba(var(--rgb-white), 0.08));
   --shadow-bottom: 0 4px 6px -3px rgba(var(--rgb-black), 0.6);
   --shadow-left: 4px 0 6px -3px rgba(var(--rgb-black), 0.6);
@@ -9,9 +11,11 @@
 
   /* MUI DataGrid v8 Native Design Tokens */
   --DataGrid-rowBorderColor: transparent;
-  --DataGrid-containerBackground: transparent;
+  --DataGrid-containerBackground: var(--cell-current-surface);
+  --DataGrid-t-header-background-base: var(--cell-current-surface);
   --DataGrid-pinnedBackground: var(--cell-current-surface);
   --DataGrid-headerBackground: var(--cell-current-surface);
+  --DataGrid-rowHoverBackgroundColor: var(--row-hover-bg);
 
   /* Typography & Theme */
   color: var(--nb-text-secondary);
@@ -29,11 +33,23 @@
 }
 
 .dfDataGrid :global(.MuiDataGrid-root) {
+  --DataGrid-containerBackground: var(--cell-current-surface) !important;
+  --DataGrid-t-header-background-base: var(--cell-current-surface) !important;
+  --DataGrid-rowHoverBackgroundColor: var(--row-hover-bg) !important;
   border: none !important;
   background-color: transparent !important;
   font-family: inherit !important;
   font-size: inherit !important;
   color: inherit !important;
+}
+
+.dfDataGrid :global(.MuiDataGrid-row:hover) {
+  background-color: var(--row-hover-bg) !important;
+}
+
+.dfDataGrid :global(.MuiDataGrid-row:hover .MuiDataGrid-cell--pinnedLeft),
+.dfDataGrid :global(.MuiDataGrid-row:hover .MuiDataGrid-cell--pinnedRight) {
+  background-color: var(--pinned-hover-bg) !important;
 }
 
 .dfDataGrid :global(.MuiDataGrid-topContainer),

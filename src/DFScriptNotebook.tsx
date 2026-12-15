@@ -1,6 +1,6 @@
 import React from "react";
-import { CellLayout, CellState, CellType, NotebookPage, PageGridConfig } from "./types";
-import { DEFAULT_GRID_CONFIG, WELCOME_NOTEBOOK } from "./constants";
+import { CellLayout, CellState, CellType, NotebookFile, NotebookPage, PageGridConfig } from "./types";
+import { CANVAS_2_CELLS, DEFAULT_GRID_CONFIG, WELCOME_NOTEBOOK } from "./constants";
 import { $df } from "df-script";
 import { downloadNotebookFile, parseNotebookJson, reorderArray } from "./utils";
 import { runCellCode } from "./ui/elements";
@@ -10,8 +10,15 @@ import NotebookBody from "./ui/sections/notebook-body/NotebookBody";
 import styles from "./styles.module.css";
 
 
-export default function DFScriptNotebook() {
-  const [notebookName, setNotebookName] = React.useState("untitled_notebook.dfnb");
+export interface DFScriptNotebookProps {
+  initialState?: Partial<NotebookFile>;
+}
+
+export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps = {}) {
+  const [notebookName, setNotebookName] = React.useState(initialState?.name ?? "untitled_notebook.dfnb");
+  const [packages, setPackages] = React.useState<Record<string, string>>(
+    () => initialState?.packages ?? { arquero: "7.2.0" }
+  );
   const [isEditingName, setIsEditingName] = React.useState(false);
   const [pages, setPages] = React.useState<NotebookPage[]>([
     {
@@ -20,13 +27,19 @@ export default function DFScriptNotebook() {
       cellIds: WELCOME_NOTEBOOK.map((c) => c.id),
       gridConfig: DEFAULT_GRID_CONFIG,
     },
+    {
+      id: "page-2",
+      title: "Canvas 2",
+      cellIds: CANVAS_2_CELLS.map((c) => c.id),
+      gridConfig: DEFAULT_GRID_CONFIG,
+    },
   ]);
   const [activePageId, setActivePageId] = React.useState<string>("page-1");
   const [editingPageId, setEditingPageId] = React.useState<string | null>(null);
   const [showGridConfigModal, setShowGridConfigModal] = React.useState(false);
 
   const [cells, setCells] = React.useState<CellState[]>(() =>
-    WELCOME_NOTEBOOK.map((c, idx) => ({
+    [...WELCOME_NOTEBOOK, ...CANVAS_2_CELLS].map((c, idx) => ({
       ...c,
       layout: c.layout ?? {
         x: (idx % 2) * 6,
@@ -107,8 +120,17 @@ export default function DFScriptNotebook() {
 
     await new Promise((resolve) => setTimeout(resolve, 50));
 
+    const modules: Record<string, any> = { "df-script": { __esModule: true, $df } };
+    await Promise.all(
+      Object.entries(packages).map(async ([name, version]) => {
+        if (name === "df-script") return;
+        const url = `https://esm.sh/${name}@${version}`;
+        modules[name] = await import(/* @vite-ignore */ url);
+      })
+    );
+
     const scope = { $df, ...sharedStateRef.current };
-    const result = await runCellCode(code, scope);
+    const result = await runCellCode(code, scope, modules);
 
     // Persist newly assigned scope variables into shared state
     sharedStateRef.current = {
@@ -564,6 +586,8 @@ export default function DFScriptNotebook() {
         return {
           ...p,
           gridConfig: {
+            ...p.gridConfig,
+            ...config,
             columns: config.columns ?? p.gridConfig?.columns ?? DEFAULT_GRID_CONFIG.columns,
             rows: config.rows ?? p.gridConfig?.rows ?? DEFAULT_GRID_CONFIG.rows,
             rowHeight: config.rowHeight ?? p.gridConfig?.rowHeight ?? DEFAULT_GRID_CONFIG.rowHeight,
@@ -977,6 +1001,17 @@ export default function DFScriptNotebook() {
       className={`${styles.notebook} grow h-full overflow-hidden bg-[var(--nb-bg-app)] flex flex-col min-w-0 select-text animate-fade-in`}
     >
       <NotebookHeader
+        packages={packages}
+        onAddPackage={(name: string, version: string) =>
+          setPackages((prev) => ({ ...prev, [name]: version }))
+        }
+        onRemovePackage={(name: string) =>
+          setPackages((prev) => {
+            const next = { ...prev };
+            delete next[name];
+            return next;
+          })
+        }
         notebookName={notebookName}
         isEditingName={isEditingName}
         layoutMode={isCanvas ? "canvas" : "document"}

@@ -38,6 +38,8 @@ export interface NavigationPanelItem {
   hidden?: boolean;
   /** Disable interaction */
   disabled?: boolean;
+  /** Disable row hover/focus highlight */
+  disableHighlight?: boolean;
   /** Optional custom class name for the item */
   className?: string;
   /** Optional custom render function for this row */
@@ -45,6 +47,10 @@ export interface NavigationPanelItem {
 }
 
 export interface NavigationPanelProps {
+  /** Minimum width of the panel (defaults to 120px) */
+  minWidth?: number | string;
+  /** Maximum width of the panel (defaults to 380px) */
+  maxWidth?: number | string;
   isOpen: boolean;
   onClose: () => void;
   anchorEl?: HTMLElement | null;

@@ -20,7 +20,6 @@ import {
 import { useCellContext } from "../../hooks/useCellContext";
 import { ResponsiveCluster, ResponsiveClusterItem, ResponsiveToolbarItem } from "../../../responsive-cluster";
 import { CellDragHandle } from "./modules/CellDragHandle";
-import { CellIndexBadge } from "./modules/CellIndexBadge";
 import { CellTypeChip } from "./modules/CellTypeChip";
 import {
   CellCoordinatesChip,
@@ -41,10 +40,12 @@ import { CellMoveToCanvasButton } from "./modules/CellMoveToCanvasButton";
 export interface CellToolbarProps extends React.HTMLAttributes<HTMLDivElement> {
   children?: React.ReactNode;
   className?: string;
+  /** Where to render cell actions for code cells ("side" vertical gutter or "top" horizontal bar) */
+  toolbarPosition?: "top" | "side";
 }
 
 export const CellToolbar = React.forwardRef<HTMLDivElement, CellToolbarProps>(
-  ({ children, className = "", onPointerDown, ...props }, ref) => {
+  ({ children, className = "", toolbarPosition = "top", onPointerDown, ...props }, ref) => {
     const {
       cell,
       index,
@@ -273,16 +274,16 @@ export const CellToolbar = React.forwardRef<HTMLDivElement, CellToolbarProps>(
         },
         ...(isGridCanvasMode
           ? [
-              {
-                id: "move-to-canvas",
-                align: "end" as const,
-                showAsAction: "ifRoom" as const,
-                priority: 4,
-                label: "Move to Canvas...",
-                icon: <DriveFileMoveOutlined sx={{ fontSize: 16 }} />,
-                element: <CellMoveToCanvasButton />,
-              },
-            ]
+            {
+              id: "move-to-canvas",
+              align: "end" as const,
+              showAsAction: "ifRoom" as const,
+              priority: 4,
+              label: "Move to Canvas...",
+              icon: <DriveFileMoveOutlined sx={{ fontSize: 16 }} />,
+              element: <CellMoveToCanvasButton />,
+            },
+          ]
           : []),
         {
           id: "fullscreen",
@@ -379,6 +380,10 @@ export const CellToolbar = React.forwardRef<HTMLDivElement, CellToolbarProps>(
       [leftChips, actionButtons]
     );
 
+    if (cell.type === "code" && !isFullscreen && toolbarPosition === "side") {
+      return null;
+    }
+
     return (
       <div
         ref={ref}
@@ -386,34 +391,37 @@ export const CellToolbar = React.forwardRef<HTMLDivElement, CellToolbarProps>(
           onPointerDown?.(e);
           const target = e.target as HTMLElement | null;
           const isInteractive = target?.closest(
-            'button, input, [role="button"], [role="menuitem"], [role="menu"], [role="dialog"], .pointer-events-auto, [tabindex]'
+            'button, input, [role="button"], [role="menuitem"], [role="menu"], [role="dialog"], .pointer-events-auto'
           );
           if (isGridCanvasMode && handleMovePointerDown && !isInteractive) {
             handleMovePointerDown(e);
           }
         }}
-        className={`flex items-center justify-between mb-3 select-none pl-1 w-full gap-2 ${isGridCanvasMode ? "cursor-grab active:cursor-grabbing touch-none" : ""
+        className={`flex items-center justify-between mb-3 select-none w-full gap-3 ${isGridCanvasMode ? "cursor-grab active:cursor-grabbing touch-none" : ""
           } ${className}`}
         {...props}
       >
         {children ?? (
           <>
-            {/* Permanent left elements: Drag handle & cell index badge */}
-            <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
-              {isGridCanvasMode && <CellDragHandle />}
-              <CellIndexBadge />
-            </div>
+            {/* Permanent left element: Drag handle aligned with the play button */}
+            {isGridCanvasMode && (
+              <div className="flex items-center justify-center w-10 shrink-0 pointer-events-auto">
+                <CellDragHandle />
+              </div>
+            )}
 
             {/* Responsive cluster managing left chips, right action buttons, and '...' overflow */}
-            <ResponsiveCluster
-              items={toolbarItems}
-              className="flex-1 min-w-0"
-            />
-            <div
-              onPointerDown={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-            >
-              <CellLayoutSettingsPanel />
+            <div className="flex-1 min-w-0 flex items-center">
+              <ResponsiveCluster
+                items={toolbarItems}
+                className="flex-1 min-w-0 [&_button]:!bg-transparent [&_button:hover]:!bg-white/[0.08]"
+              />
+              <div
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                <CellLayoutSettingsPanel />
+              </div>
             </div>
           </>
         )}

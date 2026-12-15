@@ -203,7 +203,7 @@ export function generatePivotedData({
 
   if (pivotRows.length === 0 && pivotColumns.length === 0) return records;
 
-  const df = $df.data(records);
+  const df = $df.dataFrame(records);
 
   // 1. Compute grouped pivot records
   const groupKeys = [...pivotRows, ...pivotColumns];
@@ -224,7 +224,7 @@ export function generatePivotedData({
   );
 
   const grandTotals = $df
-    .data(grouped)
+    .dataFrame(grouped)
     .select(...pivotRows, ...pivotValues)
     .groupBy(pivotRows)
     .agg($df.all().sum())
@@ -264,7 +264,7 @@ export function rollupGroupedData({
   const groupbyKeys = visibleFields.filter((field) => !aggFields.includes(field));
   const actualKeys = groupbyKeys.length > 0 ? groupbyKeys : visibleFields;
 
-  const df = $df.data(records);
+  const df = $df.dataFrame(records);
 
   const exprs = aggFields.map((field) => {
     const aggFunc = (gridAggregationModel[field] ?? "sum") as keyof typeof GRID_AGGREGATION_FUNCTIONS;
@@ -813,8 +813,8 @@ export function exportToCsv({
   if (!data || data.length === 0) return;
 
   const df = headers?.length
-    ? $df.data(data).select(...headers.map((h) => $df.col(h.field).alias(h.headerName || h.field)))
-    : $df.data(data);
+    ? $df.dataFrame(data).select(...headers.map((h) => $df.col(h.field).alias(h.headerName || h.field)))
+    : $df.dataFrame(data);
 
   const csvContent = df.writeCsv(undefined, writeCsvOptions);
   const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });

@@ -230,6 +230,8 @@ export function calculateCellMoveCoordinates(params: {
 /**
  * Calculates bounded 2D cell grid size (w, h) from cursor coordinates and cell origin.
  */
+export type ResizeDirection = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+
 export function calculateCellResizeDimensions(params: {
   clientX: number;
   clientY: number;
@@ -259,5 +261,49 @@ export function calculateCellResizeDimensions(params: {
     w: Math.min(maxW, Math.max(1, rawGridW)),
     h: Math.min(100, Math.max(1, rawGridH)),
   };
+}
+
+export function calculateCellResizeLayout(params: {
+  clientX: number;
+  clientY: number;
+  gridRect: DOMRect;
+  scrollLeft: number;
+  scrollTop: number;
+  initialLayout: { x: number; y: number; w: number; h: number };
+  direction: ResizeDirection;
+  colStepPx: number;
+  rowStepPx: number;
+  totalCols: number;
+}): { x: number; y: number; w: number; h: number } {
+  const {
+    clientX, clientY, gridRect, scrollLeft, scrollTop,
+    initialLayout, direction, colStepPx, rowStepPx, totalCols,
+  } = params;
+
+  let { x, y, w, h } = initialLayout;
+  const rightEdge = initialLayout.x + initialLayout.w;
+  const bottomEdge = initialLayout.y + initialLayout.h;
+  const originLeft = gridRect.left - scrollLeft;
+  const originTop = gridRect.top - scrollTop;
+
+  if (direction.includes("e")) {
+    const rawW = Math.round((clientX - (originLeft + initialLayout.x * colStepPx)) / colStepPx);
+    w = Math.min(totalCols - initialLayout.x, Math.max(1, rawW));
+  } else if (direction.includes("w")) {
+    const rawX = Math.round((clientX - originLeft) / colStepPx);
+    x = Math.min(rightEdge - 1, Math.max(0, rawX));
+    w = rightEdge - x;
+  }
+
+  if (direction.includes("s")) {
+    const rawH = Math.round((clientY - (originTop + initialLayout.y * rowStepPx)) / rowStepPx);
+    h = Math.min(100, Math.max(1, rawH));
+  } else if (direction.includes("n")) {
+    const rawY = Math.round((clientY - originTop) / rowStepPx);
+    y = Math.min(bottomEdge - 1, Math.max(0, rawY));
+    h = bottomEdge - y;
+  }
+
+  return { x, y, w, h };
 }
 

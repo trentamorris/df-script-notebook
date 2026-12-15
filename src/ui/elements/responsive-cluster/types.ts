@@ -45,6 +45,10 @@ export interface ResponsiveClusterItem {
 }
 
 export interface ResponsiveClusterProps {
+  /** Layout direction (defaults to "horizontal") */
+  orientation?: "horizontal" | "vertical";
+  /** Custom icon for the overflow menu trigger button (defaults to MoreHoriz) */
+  overflowIcon?: React.ReactNode;
   /** Single uniform list of items with order, alignment, priority, and display policy */
   items: ResponsiveClusterItem[];
 

@@ -235,7 +235,7 @@ export function CellCoordinatesChip() {
         setActivePanelTab(activePanelTab === "position" ? null : "position");
       }}
       className={`!h-7 !px-2.5 !rounded-md !text-[11px] font-sans tracking-wide transition-colors cursor-pointer select-none flex items-center gap-1.5 ${isMoving || activePanelTab === "position"
-          ? "!bg-[var(--panel-nav-accent)] !text-black !font-semibold"
+          ? "!bg-[var(--panel-nav-accent)] !text-white !font-semibold"
           : ""
         }`}
       title="Click to edit grid position (X, Y, Z)"
@@ -267,7 +267,7 @@ export function CellDimensionsChip() {
         setActivePanelTab(activePanelTab === "size" ? null : "size");
       }}
       className={`!h-7 !px-2.5 !rounded-md !text-[11px] font-sans tracking-wide transition-colors cursor-pointer select-none flex items-center gap-1.5 ${isResizing || activePanelTab === "size"
-          ? "!bg-[var(--panel-nav-accent)] !text-black !font-semibold"
+          ? "!bg-[var(--panel-nav-accent)] !text-white !font-semibold"
           : ""
         }`}
       title="Click to edit cell dimensions (Width, Height)"

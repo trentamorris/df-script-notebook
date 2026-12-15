@@ -45,7 +45,7 @@ export const DFDataGrid: React.FC<DFDataGridProps> = React.memo(({
 
   const df = React.useMemo(() => {
     if (!data.length) return null;
-    const base = $df.data(data);
+    const base = $df.dataFrame(data);
     return withRowIndex ? base.withRowIndex(ROW_INDEX_FIELD) : base;
   }, [data, withRowIndex]);
 
@@ -148,7 +148,10 @@ export const DFDataGrid: React.FC<DFDataGridProps> = React.memo(({
           disableRowSelectionOnClick
           hideFooter={hideFooter}
           slots={gridSlots}
-          slotProps={gridSlotProps}
+          slotProps={{
+            ...gridSlotProps,
+            cell: { ...(gridSlotProps as any)?.cell, title: "" },
+          }}
           {...props}
         />
       </ThemeProvider>

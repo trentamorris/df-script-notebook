@@ -37,6 +37,10 @@ export interface PageGridConfig {
   rows: number;
   rowHeight: number; // in pixels, default 48px
   showGridLines: boolean;
+  colWidthPct?: number;
+  rowHeightPct?: number;
+  maxWidthPct?: number;
+  maxHeightPct?: number;
 }
 
 export interface NotebookPage {
@@ -74,6 +78,7 @@ export interface NotebookFile {
   cells: CellState[];
   pages?: NotebookPage[];
   activePageId?: string;
+  packages?: Record<string, string>;
 }
 
 export type CommandScope = "global" | "cell" | "editor";

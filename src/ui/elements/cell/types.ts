@@ -77,12 +77,14 @@ export interface UseCellGridDragOptions {
   onInteractionChange?: (isInteracting: boolean) => void;
 }
 
+import { ResizeDirection } from "./utils/generalUtils";
+
 export interface UseCellGridDragReturn {
   isMoving: boolean;
   isResizing: boolean;
   liveLayout: CellLayout | null;
   handleMovePointerDown: (e: React.PointerEvent) => void;
-  handleResizePointerDown: (e: React.PointerEvent) => void;
+  handleResizePointerDown: (e: React.PointerEvent, direction?: ResizeDirection) => void;
 }
 
 export interface CellProviderProps {

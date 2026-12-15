@@ -67,20 +67,74 @@ function _renderVisualizerItem(item: VariableDisplayItem) {
     <div className="overflow-hidden rounded-xl bg-[var(--cell-bg-card)] grow min-h-0 flex flex-col">
       <div className="p-3.5 font-mono text-[11px] text-[var(--cell-text-output)] overflow-x-auto grow overflow-y-auto">
         <pre className="m-0 leading-relaxed font-inherit">
-          {typeof item.value === "object" && item.value !== null
-            ? JSON.stringify(
+          {(() => {
+            if (typeof item.value !== "object" || item.value === null) {
+              return String(item.value);
+            }
+            try {
+              return JSON.stringify(
                 item.value,
                 (_, v) => (typeof v === "bigint" ? v.toString() + "n" : v),
                 2
-              )
-            : String(item.value)}
+              );
+            } catch {
+              try {
+                if (typeof (item.value as any).objects === "function") {
+                  return JSON.stringify((item.value as any).objects(), null, 2);
+                }
+              } catch {
+                // fall through
+              }
+              return String(item.value);
+            }
+          })()}
         </pre>
       </div>
     </div>
   );
 }
 
-export function CodeCellOutput({
+interface CellErrorBoundaryState {
+  error: Error | null;
+}
+
+class CellErrorBoundary extends React.Component<
+  { resetKey?: unknown; children: React.ReactNode },
+  CellErrorBoundaryState
+> {
+  state: CellErrorBoundaryState = { error: null };
+
+  static getDerivedStateFromError(error: Error): CellErrorBoundaryState {
+    return { error };
+  }
+
+  componentDidUpdate(prevProps: { resetKey?: unknown }) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.error) {
+      this.setState({ error: null });
+    }
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-mono text-xs">
+          Render Error: {this.state.error.message}
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function CodeCellOutput(props: CodeCellOutputProps) {
+  return (
+    <CellErrorBoundary resetKey={props.cell.execIndex ?? props.cell.output}>
+      <CodeCellOutputInner {...props} />
+    </CellErrorBoundary>
+  );
+}
+
+function CodeCellOutputInner({
   cell,
   onToggleOutputCollapse,
   copiedCellId,

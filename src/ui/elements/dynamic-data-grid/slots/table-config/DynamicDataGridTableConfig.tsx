@@ -117,7 +117,7 @@ export const GroupingView: React.FC<TableConfigurationViewProps> = React.memo(({
 
   const sortedColumns = React.useMemo(() => {
     return $df
-      .data(allColumns)
+      .dataFrame(allColumns)
       .filter($df.col("groupable").eq(true))
       .withColumns({
         rank: $df.col("field").rank({ dense: true }),
@@ -214,7 +214,7 @@ export const ColumnView: React.FC<TableConfigurationViewProps> = React.memo(
 
     const sortedColumns = React.useMemo(() => {
       return $df
-        .data(allColumns)
+        .dataFrame(allColumns)
         .filter($df.col("field").notIn(internalColumns))
         .withColumns({
           rank: $df.col("field").rank({ dense: true }),
@@ -483,7 +483,7 @@ export const SortingView: React.FC<TableConfigurationViewProps> = React.memo(({ 
 
   const sortedColumns = React.useMemo(() => {
     return $df
-      .data(sortableColumns)
+      .dataFrame(sortableColumns)
       .withColumns({
         rank: $df.col("field").rank({ dense: true }),
       })

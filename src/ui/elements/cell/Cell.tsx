@@ -264,13 +264,45 @@ export default function Cell({
 
   const resizeHandleNode =
     !isFullscreen && isGridCanvasMode && onUpdateLayout ? (
-      <div
-        onPointerDown={handleResizePointerDown}
-        className="absolute bottom-1 right-1 w-4 h-4 cursor-se-resize flex items-end justify-end p-0.5 opacity-40 hover:opacity-100 group-hover:opacity-90 transition-opacity select-none touch-none z-30 text-[var(--nb-text-muted)] hover:text-[var(--nb-text-primary)]"
-        title="Drag corner to resize cell dimensions"
-      >
-        <SouthEast sx={{ fontSize: 13 }} />
-      </div>
+      <>
+        {/* Edge resize handles */}
+        <div
+          onPointerDown={(e) => handleResizePointerDown(e, "n")}
+          className="absolute top-0 left-3 right-3 h-1.5 cursor-n-resize select-none touch-none z-30"
+        />
+        <div
+          onPointerDown={(e) => handleResizePointerDown(e, "s")}
+          className="absolute bottom-0 left-3 right-3 h-1.5 cursor-s-resize select-none touch-none z-30"
+        />
+        <div
+          onPointerDown={(e) => handleResizePointerDown(e, "w")}
+          className="absolute left-0 top-3 bottom-3 w-1.5 cursor-w-resize select-none touch-none z-30"
+        />
+        <div
+          onPointerDown={(e) => handleResizePointerDown(e, "e")}
+          className="absolute right-0 top-3 bottom-3 w-1.5 cursor-e-resize select-none touch-none z-30"
+        />
+
+        {/* Corner resize handles */}
+        <div
+          onPointerDown={(e) => handleResizePointerDown(e, "nw")}
+          className="absolute top-0 left-0 w-3 h-3 cursor-nw-resize select-none touch-none z-30"
+        />
+        <div
+          onPointerDown={(e) => handleResizePointerDown(e, "ne")}
+          className="absolute top-0 right-0 w-3 h-3 cursor-ne-resize select-none touch-none z-30"
+        />
+        <div
+          onPointerDown={(e) => handleResizePointerDown(e, "sw")}
+          className="absolute bottom-0 left-0 w-3 h-3 cursor-sw-resize select-none touch-none z-30"
+        />
+        <div
+          onPointerDown={(e) => handleResizePointerDown(e, "se")}
+          className="absolute bottom-1 right-1 w-4 h-4 cursor-se-resize flex items-end justify-end p-0.5 opacity-40 hover:opacity-100 group-hover:opacity-90 transition-opacity select-none touch-none z-30 text-[var(--nb-text-muted)] hover:text-[var(--nb-text-primary)]"
+        >
+          <SouthEast sx={{ fontSize: 13 }} />
+        </div>
+      </>
     ) : null;
 
   const editorContentNode =
@@ -348,7 +380,7 @@ export default function Cell({
       >
         <div
           onClick={() => onSelectCell?.(cell.id)}
-          className={`group/cell relative flex flex-col rounded-2xl px-4 pt-4 pb-8 min-h-0 min-w-0 transition-[transform,box-shadow,background-color,border-color] duration-200 ease-out ${isEffectiveFullHeight ? "h-full overflow-hidden" : "h-auto"
+          className={`group/cell relative flex flex-col rounded-2xl pl-3 pr-4 pt-4 pb-8 min-h-0 min-w-0 transition-[transform,box-shadow,background-color,border-color] duration-200 ease-out ${isEffectiveFullHeight ? "h-full overflow-hidden" : "h-auto"
             } ${isMoving
               ? "scale-[1.015] bg-[var(--cell-bg-active)] [--cell-current-bg:var(--cell-bg-active)] shadow-[var(--cell-shadow-lifted)] border border-[rgba(var(--rgb-blue),0.7)] backdrop-blur-md cursor-grabbing"
               : isActive

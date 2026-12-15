@@ -93,12 +93,11 @@ export const VariableCarouselHeader: React.FC<VariableCarouselHeaderProps> = ({
                 type="button"
                 onClick={total > 1 ? handleOpenMenu : undefined}
                 disabled={total <= 1}
-                title={total > 1 ? "Select variable" : undefined}
                 className={`flex items-center gap-1.5 text-left bg-transparent border-0 p-0 transition-colors select-none ${
                   total > 1 ? "cursor-pointer group" : "cursor-default"
                 }`}
               >
-                <span className="font-mono text-xs font-semibold text-white/95 tracking-wide truncate max-w-[200px] flex items-center gap-1.5 group-hover:text-white">
+                <span className="text-xs font-semibold text-white/95 tracking-wide truncate max-w-[200px] flex items-center gap-1.5 group-hover:text-white">
                   {currentItem.isConsole && (
                     <span className="text-[10px] text-white/50 font-mono font-normal">{">_"}</span>
                   )}
@@ -236,7 +235,7 @@ export const VariableCarouselHeader: React.FC<VariableCarouselHeaderProps> = ({
       <ResponsiveCluster
         items={clusterItems}
         gap={6}
-        className="w-full"
+        className="w-full [&>div:last-child_button]:!bg-transparent [&>div:last-child_button:hover]:!bg-white/[0.08]"
       />
 
       <PanelNavigation

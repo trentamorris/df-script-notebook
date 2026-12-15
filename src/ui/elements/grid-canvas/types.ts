@@ -5,6 +5,7 @@ export interface GridCanvasProps extends Partial<CanvasPageManagementProps> {
   gridConfig: PageGridConfig;
   isInteracting?: boolean;
   onInteractionChange?: (isInteracting: boolean) => void;
+  onDropWidget?: (type: "code" | "markdown", layout: { x: number; y: number; w: number; h: number; z: number }) => void;
   gapPx?: number;
   paddingPx?: number;
   children?: React.ReactNode;

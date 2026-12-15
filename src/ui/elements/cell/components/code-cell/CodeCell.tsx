@@ -3,6 +3,13 @@ import { IconButton, Button } from "@mui/material";
 import { CodeCellProps } from "./types";
 import { CELL_MUI_STYLES, getPlayButtonStyle } from "../../utils/generalUtils";
 import { PlayPauseIcon } from "../../../../../svgs";
+import { ResponsiveCluster } from "../../../responsive-cluster";
+import { CellDragHandle } from "../cell-toolbar/modules/CellDragHandle";
+import { CellSplitOrientationButton } from "../cell-toolbar/modules/CellSplitOrientationButton";
+import { CellUndoButton, CellRedoButton } from "../cell-toolbar/modules/CellHistoryButtons";
+import { CellResetButton } from "../cell-toolbar/modules/CellResetButton";
+import { CellFullscreenButton } from "../cell-toolbar/modules/CellFullscreenButton";
+import { CellDeleteButton } from "../cell-toolbar/modules/CellDeleteButton";
 import CodeCellEditor from "./components/code-cell-editor/CodeCellEditor";
 import { hasCellOutput, getEditorPaneLayout } from "./utils";
 import CodeCellOutput from "./components/code-cell-output/CodeCellOutput";
@@ -15,6 +22,7 @@ const DEFAULT_RATIO = 0.5;
 
 export function CodeCell({
   cell,
+  toolbarPosition = "top",
   index,
   totalCells,
   copiedCellId,
@@ -130,9 +138,10 @@ export function CodeCell({
   });
 
   return (
-    <div className="flex gap-3.5 items-stretch pl-1 grow min-h-0 min-w-0 overflow-hidden">
-      {/* Run Action Column */}
-      <div className="flex flex-col items-center justify-start select-none w-12 shrink-0 self-stretch py-0.5 gap-1.5">
+    <div className="flex gap-3 items-stretch grow min-h-0 min-w-0">
+      {/* Run Action Column + Vertical Gutter Actions */}
+      <div className="flex flex-col items-center justify-start select-none w-10 shrink-0 self-stretch py-0.5 gap-3">
+        {toolbarPosition === "side" && <CellDragHandle />}
         <IconButton
           onClick={(e) => {
             e.stopPropagation();
@@ -150,13 +159,29 @@ export function CodeCell({
 
         {cell.timeTaken && cell.timeTaken !== "..." && (
           <span
-            className={`text-[9px] font-mono font-medium tracking-tight text-center truncate max-w-full select-none ${
+            className={`text-[9px] font-medium tracking-tight text-center truncate max-w-full select-none ${
               cell.error ? "text-rose-400/80" : "text-zinc-500 hover:text-zinc-300"
             }`}
             title={cell.error ? `Failed in ${cell.timeTaken}` : `Executed in ${cell.timeTaken}`}
           >
             {cell.timeTaken}
           </span>
+        )}
+
+        {toolbarPosition === "side" && (
+          <ResponsiveCluster
+            orientation="vertical"
+            gap={8}
+            className="flex-1 min-h-0 [&_button]:!bg-transparent [&_button:hover]:!bg-white/[0.08]"
+            items={[
+              { id: "split", priority: 10, label: "Toggle Split", element: <CellSplitOrientationButton /> },
+              { id: "undo", priority: 9, label: "Undo", element: <CellUndoButton /> },
+              { id: "redo", priority: 8, label: "Redo", element: <CellRedoButton /> },
+              { id: "reset", priority: 7, label: "Reset", element: <CellResetButton /> },
+              { id: "fullscreen", priority: 6, label: "Fullscreen", element: <CellFullscreenButton /> },
+              { id: "delete", priority: 5, label: "Delete", element: <CellDeleteButton /> },
+            ]}
+          />
         )}
       </div>
 
@@ -165,7 +190,7 @@ export function CodeCell({
         ref={splitAreaRef}
         className={`grow ${
           isHorizontal ? "flex flex-col md:flex-row gap-0 items-stretch" : "flex flex-col"
-        } min-w-0 min-h-0 ${isGridCanvasMode ? "h-full overflow-hidden" : "h-auto"} pr-1`}
+        } min-w-0 min-h-0 ${isGridCanvasMode ? "h-full overflow-hidden" : "h-auto"}`}
       >
         <div style={editorPane.style} className={editorPane.className}>
           <div
