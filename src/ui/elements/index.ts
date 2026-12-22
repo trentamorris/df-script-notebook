@@ -1,6 +1,7 @@
 // Single centralized barrel export for all UI elements in df-script-notebook
 
 // Cell
+export * from "./tooltip/NotebookTooltip";
 export { default as Cell } from "./cell/Cell";
 export * from "./cell/types";
 export * from "./cell/utils/generalUtils";
@@ -54,25 +55,26 @@ export * from "./markdown-renderer/types";
 export { default as PanelNavigation } from "./panel-navigation/PanelNavigation";
 export * from "./panel-navigation/types";
 
+// Unused elements (kept in src/ for future use, excluded from bundle):
 // DraggableDivider
-export { default as DraggableDivider, DraggableDivider as DraggableDividerNamed } from "./draggable-divider/DraggableDivider";
-export * from "./draggable-divider/types";
+// export { default as DraggableDivider, DraggableDivider as DraggableDividerNamed } from "./draggable-divider/DraggableDivider";
+// export * from "./draggable-divider/types";
 
 // DraggableSection
-export { default as DraggableSection, DraggableSection as DraggableSectionNamed } from "./draggable-section/DraggableSection";
-export * from "./draggable-section/types";
+// export { default as DraggableSection, DraggableSection as DraggableSectionNamed } from "./draggable-section/DraggableSection";
+// export * from "./draggable-section/types";
 
 // DraggableList
-export { default as DraggableList, DraggableList as DraggableListNamed, DraggableListItem, DraggableListItemHandle, useDraggableList } from "./draggable-list/DraggableList";
-export * from "./draggable-list/types";
-export * from "./draggable-list/slots/draggable-list-toolbar/DraggableListToolbar";
-export * from "./draggable-list/slots/draggable-list-toolbar/types";
-export * from "./draggable-list/slots/draggable-list-footer/DraggableListFooter";
-export type { DraggableListFooterButtonProps } from "./draggable-list/slots/draggable-list-footer/types";
+// export { default as DraggableList, DraggableList as DraggableListNamed, DraggableListItem, DraggableListItemHandle, useDraggableList } from "./draggable-list/DraggableList";
+// export * from "./draggable-list/types";
+// export * from "./draggable-list/slots/draggable-list-toolbar/DraggableListToolbar";
+// export * from "./draggable-list/slots/draggable-list-toolbar/types";
+// export * from "./draggable-list/slots/draggable-list-footer/DraggableListFooter";
+// export type { DraggableListFooterButtonProps } from "./draggable-list/slots/draggable-list-footer/types";
 
 // Marquee
-export { default as Marquee, Marquee as MarqueeNamed } from "./marquee/Marquee";
-export * from "./marquee/types";
+// export { default as Marquee, Marquee as MarqueeNamed } from "./marquee/Marquee";
+// export * from "./marquee/types";
 
 // SlidingPill
 export { default as SlidingPill, SlidingPill as SlidingPillNamed } from "./sliding-pill/SlidingPill";

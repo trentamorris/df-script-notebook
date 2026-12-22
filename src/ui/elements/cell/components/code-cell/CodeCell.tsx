@@ -148,7 +148,6 @@ export function CodeCell({
             onRun(cell.id);
           }}
           disabled={cell.timeTaken === "..."}
-          title={cell.timeTaken === "..." ? "Executing cell..." : "Run Cell (Ctrl + Enter)"}
           sx={{
             ...CELL_MUI_STYLES.playButton,
             ...getPlayButtonStyle(hasRun, cell.timeTaken, cell.error),
@@ -160,7 +159,7 @@ export function CodeCell({
         {cell.timeTaken && cell.timeTaken !== "..." && (
           <span
             className={`text-[9px] font-medium tracking-tight text-center truncate max-w-full select-none ${
-              cell.error ? "text-rose-400/80" : "text-zinc-500 hover:text-zinc-300"
+              cell.error ? "text-[rgba(var(--rgb-rose),0.8)]" : "text-[var(--nb-text-subtle)] hover:text-[var(--nb-text-secondary)]"
             }`}
             title={cell.error ? `Failed in ${cell.timeTaken}` : `Executed in ${cell.timeTaken}`}
           >
@@ -172,7 +171,7 @@ export function CodeCell({
           <ResponsiveCluster
             orientation="vertical"
             gap={8}
-            className="flex-1 min-h-0 [&_button]:!bg-transparent [&_button:hover]:!bg-white/[0.08]"
+            className="flex-1 min-h-0 [&_button]:!bg-transparent [&_button:hover]:!bg-[var(--nb-bg-hover)]"
             items={[
               { id: "split", priority: 10, label: "Toggle Split", element: <CellSplitOrientationButton /> },
               { id: "undo", priority: 9, label: "Undo", element: <CellUndoButton /> },
@@ -242,8 +241,8 @@ export function CodeCell({
                   isHorizontal ? "w-[3px] h-full" : "h-[3px] w-full"
                 } ${
                   isEditorResizing
-                    ? "bg-[rgba(var(--rgb-blue),0.9)] shadow-[0_0_8px_rgba(var(--rgb-blue),0.9)]"
-                    : "bg-[var(--nb-border-strong)] group-hover/divider:bg-[rgba(var(--rgb-blue),0.85)] group-hover/divider:shadow-[0_0_8px_rgba(var(--rgb-blue),0.7)]"
+                    ? "bg-[rgba(var(--rgb-blue),0.9)] shadow-[var(--nb-glow-blue)]"
+                    : "bg-[var(--nb-border-strong)] group-hover/divider:bg-[rgba(var(--rgb-blue),0.85)] group-hover/divider:shadow-[var(--nb-glow-blue-hover)]"
                 }`}
               />
             </div>

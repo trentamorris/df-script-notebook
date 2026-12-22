@@ -97,9 +97,9 @@ export const VariableCarouselHeader: React.FC<VariableCarouselHeaderProps> = ({
                   total > 1 ? "cursor-pointer group" : "cursor-default"
                 }`}
               >
-                <span className="text-xs font-semibold text-white/95 tracking-wide truncate max-w-[200px] flex items-center gap-1.5 group-hover:text-white">
+                <span className="text-xs font-semibold text-[var(--nb-text-heading)] tracking-wide truncate max-w-[200px] flex items-center gap-1.5 group-hover:text-[var(--nb-text-primary)]">
                   {currentItem.isConsole && (
-                    <span className="text-[10px] text-white/50 font-mono font-normal">{">_"}</span>
+                    <span className="text-[10px] text-[var(--nb-text-muted)] font-mono font-normal">{">_"}</span>
                   )}
                   {currentItem.name}
                 </span>
@@ -107,9 +107,9 @@ export const VariableCarouselHeader: React.FC<VariableCarouselHeaderProps> = ({
                   <UnfoldMore
                     sx={{
                       fontSize: 14,
-                      color: "rgba(255, 255, 255, 0.4)",
+                      color: "var(--nb-text-subtle)",
                       transition: "color 0.15s ease",
-                      ".group:hover &": { color: "rgba(255, 255, 255, 0.8)" },
+                      ".group:hover &": { color: "var(--nb-text-secondary)" },
                     }}
                   />
                 )}
@@ -235,7 +235,7 @@ export const VariableCarouselHeader: React.FC<VariableCarouselHeaderProps> = ({
       <ResponsiveCluster
         items={clusterItems}
         gap={6}
-        className="w-full [&>div:last-child_button]:!bg-transparent [&>div:last-child_button:hover]:!bg-white/[0.08]"
+        className="w-full [&>div:last-child_button]:!bg-transparent [&>div:last-child_button:hover]:!bg-[var(--nb-bg-hover)]"
       />
 
       <PanelNavigation

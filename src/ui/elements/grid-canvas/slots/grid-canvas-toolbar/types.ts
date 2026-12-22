@@ -1,8 +1,12 @@
 import React from "react";
 import { NotebookPage, PageGridConfig } from "../../../../../types";
 
+export type AttributionVersionMode = "version" | "latest" | "none";
+
 export interface GridCanvasToolbarProps extends React.HTMLAttributes<HTMLDivElement> {
   children?: React.ReactNode;
+  showAttribution?: boolean;
+  attributionVersion?: AttributionVersionMode;
 }
 
 export interface GridCanvasDimensionsFlyoutProps extends React.HTMLAttributes<HTMLDivElement> {

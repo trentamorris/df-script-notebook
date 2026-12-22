@@ -1,5 +1,5 @@
 import React from "react";
-import { ViewColumnOutlined, ViewStreamOutlined } from "@mui/icons-material";
+import { ViewColumnRounded, ViewStreamRounded } from "@mui/icons-material";
 import { Chip } from "../../../../chip/Chip";
 import { useCellContext } from "../../../hooks/useCellContext";
 
@@ -25,9 +25,9 @@ export function CellSplitOrientationButton() {
       className="!h-7 !w-7 !p-0 !rounded-md !flex !items-center !justify-center"
     >
       {isHorizontal ? (
-        <ViewStreamOutlined sx={{ fontSize: 16 }} />
+        <ViewStreamRounded sx={{ fontSize: 17 }} />
       ) : (
-        <ViewColumnOutlined sx={{ fontSize: 16 }} />
+        <ViewColumnRounded sx={{ fontSize: 17 }} />
       )}
     </Chip>
   );

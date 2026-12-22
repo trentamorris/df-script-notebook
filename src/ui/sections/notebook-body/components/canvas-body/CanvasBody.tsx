@@ -63,9 +63,6 @@ export default function CanvasBody({
         pendingDropLayoutRef.current = layout;
         cellHandlers.onAddCell?.(activeCells.length - 1, type);
       }}
-      slots={{
-        toolbar: <GridCanvasToolbar />,
-      }}
     >
       {activeCells.map((cell, idx) => (
         <Cell

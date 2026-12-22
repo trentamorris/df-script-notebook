@@ -3,12 +3,6 @@ import { NotebookCommand } from "./types";
 /** Global notebook level commands */
 export const GLOBAL_COMMANDS: NotebookCommand[] = [
   {
-    id: "notebook.global.toggleLayoutMode",
-    name: "Toggle Document / Canvas View",
-    defaultKeybinding: "Ctrl + Shift + L",
-    mode: "Global",
-  },
-  {
     id: "notebook.global.saveNotebook",
     name: "Save Notebook",
     defaultKeybinding: "Ctrl + S",

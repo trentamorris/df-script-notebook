@@ -1,5 +1,5 @@
 import React from "react";
-import { Undo, Redo } from "@mui/icons-material";
+import { UndoRounded, RedoRounded } from "@mui/icons-material";
 import { Chip } from "../../../../chip/Chip";
 import { useCellContext } from "../../../hooks/useCellContext";
 
@@ -20,7 +20,7 @@ export function CellUndoButton() {
       title="Undo inside cell"
       className="!h-7 !w-7 !p-0 !rounded-md !flex !items-center !justify-center"
     >
-      <Undo sx={{ fontSize: 15 }} />
+      <UndoRounded sx={{ fontSize: 17, stroke: "currentColor", strokeWidth: 0.35 }} />
     </Chip>
   );
 }
@@ -42,7 +42,7 @@ export function CellRedoButton() {
       title="Redo inside cell"
       className="!h-7 !w-7 !p-0 !rounded-md !flex !items-center !justify-center"
     >
-      <Redo sx={{ fontSize: 15 }} />
+      <RedoRounded sx={{ fontSize: 17, stroke: "currentColor", strokeWidth: 0.35 }} />
     </Chip>
   );
 }

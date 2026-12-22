@@ -25,8 +25,10 @@
   },
   "scripts": {
     "clean": "node -e \"const fs=require('fs'); if (fs.existsSync('dist')) fs.rmSync('dist', { recursive: true, force: true });\"",
+    "dev": "vite --open /playground/index.html",
     "build": "tsc && vite build",
     "typecheck": "tsc --noEmit",
+    "test": "npx tsx _tests/keyboardShortcutsUtils.test.ts && npx tsx _tests/utils/gridEdgeUtils.test.ts && npx tsx _tests/utils/dragUtils.test.ts && npx tsx _tests/ui/elements/cell/utils/generalUtils.test.ts && npx tsx _tests/ui/elements/cell/utils/codeExecutionUtils.test.ts && npx tsx _tests/ui/elements/cell/components/code-cell/components/code-cell-output/utils.test.ts",
     "prepublishOnly": "npm run build",
     "release": "node scripts/publish.mjs"
   },
@@ -63,8 +65,7 @@
     "@mui/x-data-grid": "^8.29.5",
     "acorn": "^8.19.2",
     "df-script": "^2.6.0",
-    "marked": "^18.0.6",
-    "sucrase": "^3.35.1"
+    "marked": "^18.0.6"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

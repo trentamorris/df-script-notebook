@@ -32,11 +32,11 @@ export function NumericStepper({ val, min, max, onChange }: NumericStepperProps)
   };
 
   return (
-    <div className="flex items-center gap-1 bg-black/40 rounded-full px-1 py-0.5 border border-white/10">
+    <div className="flex items-center gap-1 bg-[rgba(var(--rgb-black),0.4)] rounded-full px-1 py-0.5 border border-[var(--nb-border-subtle)]">
       <button
         type="button"
         onClick={() => onChange(Math.max(min, val - 1))}
-        className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-white/15 text-[var(--nb-text-muted)] hover:text-white transition-colors cursor-pointer"
+        className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-[var(--nb-bg-hover)] text-[var(--nb-text-muted)] hover:text-[var(--nb-text-primary)] transition-colors cursor-pointer"
       >
         <Remove sx={{ fontSize: 13 }} />
       </button>
@@ -60,12 +60,12 @@ export function NumericStepper({ val, min, max, onChange }: NumericStepperProps)
             (e.target as HTMLInputElement).blur();
           }
         }}
-        className="w-8 text-center font-mono text-xs font-semibold text-white bg-transparent outline-none cursor-text focus:bg-white/10 rounded"
+        className="w-8 text-center font-mono text-xs font-semibold text-[var(--nb-text-primary)] bg-transparent outline-none cursor-text focus:bg-[var(--nb-bg-hover)] rounded"
       />
       <button
         type="button"
         onClick={() => onChange(Math.min(max, val + 1))}
-        className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-white/15 text-[var(--nb-text-muted)] hover:text-white transition-colors cursor-pointer"
+        className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-[var(--nb-bg-hover)] text-[var(--nb-text-muted)] hover:text-[var(--nb-text-primary)] transition-colors cursor-pointer"
       >
         <Add sx={{ fontSize: 13 }} />
       </button>
@@ -122,7 +122,7 @@ export function createCellLayoutItems({
               className="flex items-center justify-between py-1 px-2 rounded-lg bg-[var(--nb-bg-hover)] border border-[var(--nb-border-default)]"
             >
               <span
-                className={`text-[12px] font-medium ${field.isAccent ? "text-amber-400" : "text-[var(--nb-text-secondary)]"
+                className={`text-[12px] font-medium ${field.isAccent ? "text-[var(--nb-warning)]" : "text-[var(--nb-text-secondary)]"
                   }`}
               >
                 {field.label}
@@ -182,36 +182,7 @@ export function createCellLayoutItems({
 }
 
 export function CellLayoutSettingsPanel() {
-  const {
-    isGridCanvasMode,
-    currentLayout,
-    gridConfig,
-    activePanelTab,
-    setActivePanelTab,
-    positionTabRef,
-    dimensionsTabRef,
-    onUpdateLayout,
-    cell,
-  } = useCellContext();
-
-  if (!isGridCanvasMode || !onUpdateLayout || !currentLayout) return null;
-
-  return (
-    <PanelNavigation
-      isOpen={activePanelTab !== null}
-      onClose={() => setActivePanelTab(null)}
-      anchorEl={activePanelTab === "size" ? dimensionsTabRef.current : positionTabRef.current}
-      placement="bottom-start"
-      initialItemId={activePanelTab}
-      title="Cell Layout Settings"
-      items={createCellLayoutItems({
-        currentLayout,
-        gridConfig,
-        onUpdateLayout,
-        cellId: cell.id,
-      })}
-    />
-  );
+  return null;
 }
 
 
@@ -219,31 +190,25 @@ export function CellCoordinatesChip() {
   const {
     isGridCanvasMode,
     currentLayout,
-    positionTabRef,
     isMoving,
-    activePanelTab,
-    setActivePanelTab,
   } = useCellContext();
 
   if (!isGridCanvasMode || !currentLayout) return null;
 
+  const chipClass = `!h-7 !px-2.5 !rounded-md !text-[12px] font-sans !font-bold tracking-wide select-none flex items-center ${isMoving
+      ? "!bg-[var(--panel-nav-accent)] !text-[var(--nb-text-primary)]"
+      : ""
+    }`;
+
   return (
-    <Chip
-      ref={positionTabRef}
-      onClick={(e: React.MouseEvent) => {
-        e.stopPropagation();
-        setActivePanelTab(activePanelTab === "position" ? null : "position");
-      }}
-      className={`!h-7 !px-2.5 !rounded-md !text-[11px] font-sans tracking-wide transition-colors cursor-pointer select-none flex items-center gap-1.5 ${isMoving || activePanelTab === "position"
-          ? "!bg-[var(--panel-nav-accent)] !text-white !font-semibold"
-          : ""
-        }`}
-      title="Click to edit grid position (X, Y, Z)"
-    >
-      <span>x:{currentLayout.x}</span>
-      <span>y:{currentLayout.y}</span>
-      <span>z:{currentLayout.z ?? 1}</span>
-    </Chip>
+    <div className="flex items-center gap-1.5">
+      <Chip pressFeedback={false} hoverFeedback={false} className={chipClass}>
+        x:{currentLayout.x}
+      </Chip>
+      <Chip pressFeedback={false} hoverFeedback={false} className={chipClass}>
+        y:{currentLayout.y}
+      </Chip>
+    </div>
   );
 }
 
@@ -251,30 +216,24 @@ export function CellDimensionsChip() {
   const {
     isGridCanvasMode,
     currentLayout,
-    dimensionsTabRef,
     isResizing,
-    activePanelTab,
-    setActivePanelTab,
   } = useCellContext();
 
   if (!isGridCanvasMode || !currentLayout) return null;
 
+  const chipClass = `!h-7 !px-2.5 !rounded-md !text-[12px] font-sans !font-bold tracking-wide select-none flex items-center ${isResizing
+      ? "!bg-[var(--panel-nav-accent)] !text-[var(--nb-text-primary)]"
+      : ""
+    }`;
+
   return (
-    <Chip
-      ref={dimensionsTabRef}
-      onClick={(e: React.MouseEvent) => {
-        e.stopPropagation();
-        setActivePanelTab(activePanelTab === "size" ? null : "size");
-      }}
-      className={`!h-7 !px-2.5 !rounded-md !text-[11px] font-sans tracking-wide transition-colors cursor-pointer select-none flex items-center gap-1.5 ${isResizing || activePanelTab === "size"
-          ? "!bg-[var(--panel-nav-accent)] !text-white !font-semibold"
-          : ""
-        }`}
-      title="Click to edit cell dimensions (Width, Height)"
-    >
-      <span>w:{currentLayout.w}</span>
-      <span>×</span>
-      <span>h:{currentLayout.h}</span>
-    </Chip>
+    <div className="flex items-center gap-1.5">
+      <Chip pressFeedback={false} hoverFeedback={false} className={chipClass}>
+        w:{currentLayout.w}
+      </Chip>
+      <Chip pressFeedback={false} hoverFeedback={false} className={chipClass}>
+        h:{currentLayout.h}
+      </Chip>
+    </div>
   );
 }

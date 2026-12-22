@@ -16,13 +16,13 @@ import {
   KeyboardArrowDown,
   ChevronRightRounded,
 } from "@mui/icons-material";
-import { ResponsiveCluster, ResponsiveToolbarItem, Chip, PanelNavigation } from "../../elements";
+import { ResponsiveCluster, ResponsiveToolbarItem, Chip, PanelNavigation, NotebookTooltip } from "../../elements";
 import { CELL_TYPES } from "../../../constants";
 import { CellType } from "../../../types";
 import { NotebookHeaderProps } from "./types";
 import NotebookHeaderCommandsPanel from "./components/notebook-header-commands-panel/NotebookHeaderCommandsPanel";
 import NotebookHeaderPackagesPanel from "./components/notebook-header-packages-panel/NotebookHeaderPackagesPanel";
-import { ViewInArRounded } from "@mui/icons-material";
+import { PackageCubeIcon } from "../../../svgs";
 
 const HEADER_ICON_SX = { fontSize: 20 };
 const THICK_STROKE_ICON_SX = { fontSize: 20, stroke: "currentColor", strokeWidth: 0.8 };
@@ -30,7 +30,6 @@ const THICK_STROKE_ICON_SX = { fontSize: 20, stroke: "currentColor", strokeWidth
 export default function NotebookHeader({
   notebookName,
   isEditingName,
-  layoutMode,
   isSaved,
   onSetNotebookName,
   onSetIsEditingName,
@@ -40,7 +39,6 @@ export default function NotebookHeader({
   onResetNotebook,
   onSaveNotebook,
   onTriggerLoadNotebook,
-  onToggleLayoutMode,
   onFileChange,
   fileInputRef,
   bindings,
@@ -60,7 +58,6 @@ export default function NotebookHeader({
   onAddPackage?: (name: string, version: string) => void;
   onRemovePackage?: (name: string) => void;
 }) {
-  const isCanvas = layoutMode === "canvas";
   const [localSaved, setLocalSaved] = React.useState(false);
   const effectiveIsSaved = isSaved ?? localSaved;
   const handleSave = () => {
@@ -82,25 +79,30 @@ export default function NotebookHeader({
         {/* Notebook Title Pill */}
         <div className="flex items-center shrink-0">
           {isEditingName ? (
-            <input
-              type="text"
-              value={notebookName}
-              onChange={(e) => onSetNotebookName(e.target.value)}
-              onBlur={() => onSetIsEditingName(false)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") onSetIsEditingName(false);
-              }}
-              autoFocus
-              className="bg-[var(--nb-bg-hover)] border border-[var(--nb-border-strong)] rounded-lg px-2.5 py-1 text-[var(--nb-text-primary)] text-sm tracking-wide focus:outline-none focus:border-[var(--nb-border-focus)]"
-            />
-          ) : (
-            <div
-              onDoubleClick={() => onSetIsEditingName(true)}
-              title="Double-click to rename notebook"
-              className="text-[18px] font-bold tracking-wide text-[var(--nb-text-secondary)] hover:text-[var(--nb-text-primary)] cursor-pointer transition-colors flex items-center px-2 py-1 rounded-lg hover:bg-[var(--nb-bg-raised)]"
-            >
-              <span>{notebookName}</span>
+            <div className="relative inline-flex items-center text-[18px] font-bold tracking-wide text-[var(--nb-text-primary)] px-2 py-1 rounded-lg">
+              <span className="invisible whitespace-pre select-none">{notebookName || " "}</span>
+              <input
+                type="text"
+                size={1}
+                value={notebookName}
+                onChange={(e) => onSetNotebookName(e.target.value)}
+                onBlur={() => onSetIsEditingName(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === "Escape") onSetIsEditingName(false);
+                }}
+                autoFocus
+                className="absolute inset-0 w-full h-full min-w-0 bg-transparent border-0 p-0 m-0 text-inherit font-inherit tracking-inherit outline-none px-2 py-1"
+              />
             </div>
+          ) : (
+            <NotebookTooltip title="Double-click to rename notebook">
+              <div
+                onDoubleClick={() => onSetIsEditingName(true)}
+                className="text-[18px] font-bold tracking-wide text-[var(--nb-text-secondary)] hover:text-[var(--nb-text-primary)] cursor-pointer transition-colors flex items-center px-2 py-1 rounded-lg hover:bg-[var(--nb-bg-raised)]"
+              >
+                <span>{notebookName}</span>
+              </div>
+            </NotebookTooltip>
           )}
         </div>
 
@@ -224,36 +226,11 @@ export default function NotebookHeader({
                 ),
               },
               {
-                id: "layout-mode",
-                align: "end",
-                priority: 20,
-                label: isCanvas ? "Canvas" : "Document",
-                icon: isCanvas ? (
-                  <AutoAwesomeMosaicRounded sx={HEADER_ICON_SX} />
-                ) : (
-                  <ViewStreamRounded sx={HEADER_ICON_SX} />
-                ),
-                onClick: onToggleLayoutMode,
-                element: (
-                  <Chip
-                    onClick={onToggleLayoutMode}
-                    variant="default"
-                  >
-                    {isCanvas ? (
-                      <AutoAwesomeMosaicRounded sx={HEADER_ICON_SX} />
-                    ) : (
-                      <ViewStreamRounded sx={HEADER_ICON_SX} />
-                    )}
-                    <span>{isCanvas ? "Canvas" : "Document"}</span>
-                  </Chip>
-                ),
-              },
-              {
                 id: "packages",
                 align: "end",
                 priority: 15,
                 label: "Packages",
-                icon: <ViewInArRounded sx={HEADER_ICON_SX} />,
+                icon: <PackageCubeIcon size={21} />,
                 onClick: () => {
                   const anchor = document.getElementById("notebook-packages-btn") ?? document.body;
                   setPackagesAnchorEl(packagesAnchorEl ? null : anchor);
@@ -267,7 +244,7 @@ export default function NotebookHeader({
                     variant={packagesAnchorEl ? "active" : "default"}
                     title="Manage notebook npm packages"
                   >
-                    <ViewInArRounded sx={HEADER_ICON_SX} />
+                    <PackageCubeIcon size={21} />
                     <span>Packages</span>
                   </Chip>
                 ),
@@ -371,7 +348,7 @@ export default function NotebookHeader({
               {
                 id: "packages",
                 label: "Packages",
-                icon: <ViewInArRounded sx={HEADER_ICON_SX} />,
+                icon: <PackageCubeIcon size={21} />,
                 rightElement: <ChevronRightRounded sx={{ fontSize: 16, opacity: 0.6 }} />,
                 onClick: () => {
                   const anchor = settingsBtnRef.current ?? settingsAnchorEl;

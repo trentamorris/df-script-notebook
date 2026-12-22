@@ -7,6 +7,7 @@ import { useCellGridDrag } from "./hooks/useCellGridDrag";
 import { calculateGridStyle } from "./utils/generalUtils";
 import { CellToolbar } from "./components/cell-toolbar/CellToolbar";
 import { ResponsiveCluster, ResponsiveClusterItem } from "../responsive-cluster";
+import { NotebookTooltip } from "../tooltip/NotebookTooltip";
 import CodeCell from "./components/code-cell/CodeCell";
 import MarkdownCell from "./components/markdown-cell/MarkdownCell";
 
@@ -175,8 +176,8 @@ export default function Cell({
         {
           id: "run",
           element: (
-            <span className="flex items-center gap-1 text-zinc-400 shrink-0">
-              <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.06] text-zinc-300 font-semibold text-[9px]">
+            <span className="flex items-center gap-1 text-[var(--nb-text-muted)] shrink-0">
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--nb-bg-raised)] border border-[var(--nb-border-subtle)] text-[var(--nb-text-secondary)] font-semibold text-[9px]">
                 {resolvedKeybindings["notebook.cell.runAndStay"] || "Ctrl+Enter"}
               </kbd>
               <span>run</span>
@@ -186,9 +187,9 @@ export default function Cell({
         {
           id: "run-next",
           element: (
-            <span className="flex items-center gap-1.5 text-zinc-400 shrink-0">
-              <span className="text-zinc-600 shrink-0">•</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.06] text-zinc-300 font-semibold text-[9px]">
+            <span className="flex items-center gap-1.5 text-[var(--nb-text-muted)] shrink-0">
+              <span className="text-[var(--nb-text-subtle)] shrink-0">•</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--nb-bg-raised)] border border-[var(--nb-border-subtle)] text-[var(--nb-text-secondary)] font-semibold text-[9px]">
                 {resolvedKeybindings["notebook.cell.runAndAdvance"] || "Shift+Enter"}
               </kbd>
               <span>run & next</span>
@@ -198,9 +199,9 @@ export default function Cell({
         {
           id: "run-insert",
           element: (
-            <span className="flex items-center gap-1.5 text-zinc-400 shrink-0">
-              <span className="text-zinc-600 shrink-0">•</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.06] text-zinc-300 font-semibold text-[9px]">
+            <span className="flex items-center gap-1.5 text-[var(--nb-text-muted)] shrink-0">
+              <span className="text-[var(--nb-text-subtle)] shrink-0">•</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--nb-bg-raised)] border border-[var(--nb-border-subtle)] text-[var(--nb-text-secondary)] font-semibold text-[9px]">
                 {resolvedKeybindings["notebook.cell.runAndInsertBelow"] || "Alt+Enter"}
               </kbd>
               <span>run & insert</span>
@@ -212,8 +213,8 @@ export default function Cell({
         {
           id: "render",
           element: (
-            <span className="flex items-center gap-1 text-zinc-400 shrink-0">
-              <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.06] text-zinc-300 font-semibold text-[9px]">
+            <span className="flex items-center gap-1 text-[var(--nb-text-muted)] shrink-0">
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--nb-bg-raised)] border border-[var(--nb-border-subtle)] text-[var(--nb-text-secondary)] font-semibold text-[9px]">
                 {resolvedKeybindings["notebook.cell.renderMarkdown"] || "Ctrl+Enter"}
               </kbd>
               <span>render</span>
@@ -223,9 +224,9 @@ export default function Cell({
         {
           id: "code-mode",
           element: (
-            <span className="flex items-center gap-1.5 text-zinc-400 shrink-0">
-              <span className="text-zinc-600 shrink-0">•</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.06] text-zinc-300 font-semibold text-[9px]">
+            <span className="flex items-center gap-1.5 text-[var(--nb-text-muted)] shrink-0">
+              <span className="text-[var(--nb-text-subtle)] shrink-0">•</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--nb-bg-raised)] border border-[var(--nb-border-subtle)] text-[var(--nb-text-secondary)] font-semibold text-[9px]">
                 {resolvedKeybindings["notebook.cell.changeToCode"] || "Y"}
               </kbd>
               <span>code mode</span>
@@ -236,22 +237,23 @@ export default function Cell({
   );
 
   const defaultFooter = (
-    <div
-      onClick={(e) => {
-        e.stopPropagation();
-        onOpenCommands?.();
-      }}
-      title="Click to view all notebook & Monaco commands"
-      style={{ width: "calc(100% - 48px)" }}
-      className="absolute bottom-1.5 left-4 z-20 flex items-center text-[9.5px] font-mono text-zinc-500 opacity-40 hover:opacity-95 transition-all select-none pointer-events-auto cursor-pointer overflow-hidden whitespace-nowrap"
-      {...slotProps?.footer}
-    >
-      <ResponsiveCluster
-        items={footerItems}
-        showOverflowMenu={false}
-        gap={4}
-      />
-    </div>
+    <NotebookTooltip title="Click to view all notebook & Monaco commands">
+      <div
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpenCommands?.();
+        }}
+        style={{ maxWidth: cell.type === "code" ? "calc(100% - 96px)" : "calc(100% - 48px)" }}
+        className={`absolute bottom-1.5 ${cell.type === "code" ? "left-16" : "left-4"} z-20 flex items-center text-[9.5px] font-mono text-[var(--nb-text-subtle)] opacity-40 hover:opacity-95 transition-all select-none pointer-events-auto cursor-pointer overflow-hidden whitespace-nowrap`}
+        {...slotProps?.footer}
+      >
+        <ResponsiveCluster
+          items={footerItems}
+          showOverflowMenu={false}
+          gap={4}
+        />
+      </div>
+    </NotebookTooltip>
   );
 
   const FooterComponent = slots?.footer;

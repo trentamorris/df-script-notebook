@@ -130,7 +130,6 @@ export interface RegisterNotebookKeyboardShortcutsParams {
   onEnterEditMode?: () => void;
   onToggleActiveCellOutput?: () => void;
   onClearOutputs?: () => void;
-  onToggleLayoutMode?: () => void;
   onSaveNotebook?: () => void;
 }
 
@@ -199,7 +198,6 @@ export function registerNotebookKeyboardShortcuts({
   onEnterEditMode,
   onToggleActiveCellOutput,
   onClearOutputs,
-  onToggleLayoutMode,
   onSaveNotebook,
 }: RegisterNotebookKeyboardShortcutsParams): () => void {
   let lastKey = "";
@@ -241,11 +239,6 @@ export function registerNotebookKeyboardShortcuts({
     lastKey = "";
 
     // 2. Global Level Commands
-    if (_matchesKeybinding(e, getBinding("notebook.global.toggleLayoutMode", "Ctrl + Shift + L"))) {
-      e.preventDefault();
-      onToggleLayoutMode?.();
-      return;
-    }
     if (_matchesKeybinding(e, getBinding("notebook.global.saveNotebook", "Ctrl + S"))) {
       e.preventDefault();
       onSaveNotebook?.();

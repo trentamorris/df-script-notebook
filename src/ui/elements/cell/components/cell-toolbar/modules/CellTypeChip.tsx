@@ -25,7 +25,7 @@ export function CellTypeChip() {
         onChangeCellType?.(cell.id, nextType);
       }}
       title={title}
-      className="!h-7 !px-2.5 !rounded-md !text-[11px] !font-medium tracking-wide select-none cursor-pointer hover:!bg-[var(--cell-badge-hover)] hover:!text-[var(--nb-text-primary)]"
+      className="!h-7 !px-2.5 !rounded-md !text-[12px] !font-bold tracking-wide select-none cursor-pointer hover:!bg-[var(--cell-badge-hover)] hover:!text-[var(--nb-text-primary)]"
     >
       {isMarkdown ? "Markdown" : "Code"}
     </Chip>

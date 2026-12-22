@@ -22,4 +22,7 @@ export interface GridCanvasProps extends Partial<CanvasPageManagementProps> {
 export interface GridCanvasContextValue extends Partial<CanvasPageManagementProps> {
   gridConfig: PageGridConfig;
   isInteracting?: boolean;
+  isDesktop?: boolean;
+  isOptionsPanelOpen?: boolean;
+  onToggleOptionsPanel?: () => void;
 }

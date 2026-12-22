@@ -4,6 +4,8 @@ import { calculateEdgeScrollVelocity } from "../../../utils/dragUtils";
 import { GridCanvasContext } from "./context";
 import GridCanvasOverlay from "./components/grid-canvas-overlay/GridCanvasOverlay";
 
+const DESKTOP_BREAKPOINT_QUERY = "(min-width: 768px)";
+
 export default function GridCanvas({
   gridConfig,
   isInteracting = false,
@@ -32,10 +34,25 @@ export default function GridCanvas({
   const rows = gridConfig.rows;
   const rowHeight = gridConfig.rowHeight;
 
+  const [isDesktop, setIsDesktop] = React.useState(() =>
+    typeof window !== "undefined" ? window.matchMedia(DESKTOP_BREAKPOINT_QUERY).matches : true
+  );
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia(DESKTOP_BREAKPOINT_QUERY);
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   const ctxValue = React.useMemo<GridCanvasContextValue>(
     () => ({
       gridConfig,
       isInteracting,
+      isDesktop,
+      isOptionsPanelOpen: Boolean(showGridConfigModal),
+      onToggleOptionsPanel: onToggleGridModal,
       pages,
       activePageId,
       editingPageId,
@@ -52,6 +69,7 @@ export default function GridCanvas({
     [
       gridConfig,
       isInteracting,
+      isDesktop,
       pages,
       activePageId,
       editingPageId,
@@ -141,7 +159,7 @@ export default function GridCanvas({
                 gridAutoRows: `${rowHeight}px`,
                 gap: `${gapPx}px`,
                 position: "relative",
-                width: gridConfig.colWidthPct ? `${cols * gridConfig.colWidthPct}%` : undefined,
+                width: gridConfig.colWidthPct ? `${cols * gridConfig.colWidthPct}${gridConfig.colWidthUnit ?? "%"}` : undefined,
                 minHeight: `${rows * rowHeight + (rows - 1) * gapPx + paddingPx * 2}px`,
                 ...style,
               }}

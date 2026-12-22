@@ -282,7 +282,7 @@ export function KeyboardKeyConfigurator({
                       ? "Click to remove"
                       : `Not on ${layout.toUpperCase()} keyboard • Click to remove`
                   }
-                  className={`group relative inline-flex items-center justify-center px-2.5 h-[26px] text-xs font-mono font-bold rounded-md border-0 bg-[#a8c7fa] text-[#041e49] shadow-[0_1px_4px_rgba(0,0,0,0.3)] cursor-pointer select-none transition-all active:scale-95 hover:bg-[#90b8f8] ${
+                  className={`group relative inline-flex items-center justify-center px-2.5 h-[26px] text-xs font-mono font-bold rounded-md border-0 bg-[var(--nb-kbd-bg)] text-[var(--nb-kbd-fg)] shadow-[var(--nb-kbd-shadow)] cursor-pointer select-none transition-all active:scale-95 hover:bg-[var(--nb-kbd-bg-hover)] ${
                     inLayout ? "opacity-100" : "opacity-40 hover:opacity-80"
                   }`}
                 >

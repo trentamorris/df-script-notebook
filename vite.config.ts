@@ -45,6 +45,7 @@ export default defineConfig({
         "@emotion/styled",
         "@monaco-editor/react",
         "marked",
+        "acorn",
       ],
       output: {
         globals: {

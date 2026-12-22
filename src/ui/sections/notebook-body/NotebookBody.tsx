@@ -2,11 +2,9 @@ import React from "react";
 import { DashboardCustomize } from "@mui/icons-material";
 import { NotebookBodyProps } from "./types";
 import CanvasBody from "./components/canvas-body/CanvasBody";
-import DocumentBody from "./components/document-body/DocumentBody";
 
 export default function NotebookBody({
   activeCells,
-  isCanvas,
   gridConfig,
   activeCellId,
   onInteractionChange,
@@ -34,35 +32,24 @@ export default function NotebookBody({
     );
   }
 
-  if (isCanvas) {
-    return (
-      <CanvasBody
-        activeCells={activeCells}
-        activeCellId={activeCellId}
-        gridConfig={gridConfig}
-        onInteractionChange={onInteractionChange}
-        pages={pages}
-        activePageId={activePageId}
-        editingPageId={editingPageId}
-        showGridConfigModal={showGridConfigModal}
-        onSelectPage={onSelectPage}
-        onAddPage={onAddPage}
-        onDeletePage={onDeletePage}
-        onRenamePage={onRenamePage}
-        onSetEditingPageId={onSetEditingPageId}
-        onToggleGridModal={onToggleGridModal}
-        onUpdateGridConfig={onUpdateGridConfig}
-        onMoveCellToCanvas={cellHandlers.onMoveCellToCanvas}
-        {...cellHandlers}
-      />
-    );
-  }
-
   return (
-    <DocumentBody
+    <CanvasBody
       activeCells={activeCells}
       activeCellId={activeCellId}
       gridConfig={gridConfig}
+      onInteractionChange={onInteractionChange}
+      pages={pages}
+      activePageId={activePageId}
+      editingPageId={editingPageId}
+      showGridConfigModal={showGridConfigModal}
+      onSelectPage={onSelectPage}
+      onAddPage={onAddPage}
+      onDeletePage={onDeletePage}
+      onRenamePage={onRenamePage}
+      onSetEditingPageId={onSetEditingPageId}
+      onToggleGridModal={onToggleGridModal}
+      onUpdateGridConfig={onUpdateGridConfig}
+      onMoveCellToCanvas={cellHandlers.onMoveCellToCanvas}
       {...cellHandlers}
     />
   );

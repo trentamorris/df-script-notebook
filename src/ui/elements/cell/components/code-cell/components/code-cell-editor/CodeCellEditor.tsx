@@ -9,6 +9,7 @@ import { CellType } from "../../../../../../../types";
 import { CELL_MUI_STYLES, defineMonacoTheme } from "../../../../utils/generalUtils";
 import { registerCellKeyboardShortcuts } from "../../../../../../../keyboardShortcutsUtils";
 import { ResponsiveCluster, ResponsiveClusterItem } from "../../../../../responsive-cluster";
+import { NotebookTooltip } from "../../../../../tooltip/NotebookTooltip";
 import { CodeCellEditorProps } from "./types";
 
 export function CodeCellEditor({
@@ -175,7 +176,7 @@ export function CodeCellEditor({
         }`}
     >
       {/* Editor Top Bar - seamless background with VS Code style downward elevation shadow */}
-      <div className="h-7 shrink-0 flex items-center justify-between px-3 bg-[var(--nb-bg-code)] select-none overflow-hidden relative z-10 shadow-[0_4px_12px_-2px_rgba(var(--rgb-black),0.65)]">
+      <div className="h-7 shrink-0 flex items-center justify-between px-3 bg-[var(--nb-bg-code)] select-none overflow-hidden relative z-10 shadow-[var(--nb-shadow-floating)]">
         {/* Left: Prominent Language Badge */}
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-[9.5px] font-sans font-medium tracking-widest uppercase transition-all duration-200 text-[var(--nb-text-muted)] group-has-[:focus-within]/editor:text-[var(--nb-text-heading)]">
@@ -186,7 +187,7 @@ export function CodeCellEditor({
                   ? "bg-[var(--cell-accent-rose)] shadow-[var(--cell-glow-rose)]"
                   : hasRun
                     ? "bg-[var(--cell-accent-green)] shadow-[var(--cell-glow-green)]"
-                    : "bg-[var(--panel-nav-accent)] shadow-[0_0_6px_rgba(var(--rgb-blue),0.9)]"
+                    : "bg-[var(--panel-nav-accent)] shadow-[var(--nb-glow-blue-sm)]"
                 }`}
             />
             JavaScript
@@ -195,93 +196,95 @@ export function CodeCellEditor({
 
         {/* Right: Controls (Minimap toggle + Copy button) */}
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowMinimap((prev) => !prev);
-            }}
-            title={showMinimap ? "Hide Minimap" : "Show Minimap"}
-            className={`p-1 rounded flex items-center justify-center transition-all duration-150 hover:bg-[var(--nb-bg-hover)] ${showMinimap
+          <NotebookTooltip title={showMinimap ? "Hide Minimap" : "Show Minimap"}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowMinimap((prev) => !prev);
+              }}
+              className={`p-1 rounded flex items-center justify-center cursor-pointer transition-all duration-150 hover:bg-[var(--nb-bg-hover)] ${showMinimap
                 ? "opacity-100 text-[var(--nb-text-primary)] bg-[rgba(var(--rgb-white),0.08)]"
                 : "opacity-50 hover:opacity-100 text-[var(--nb-text-muted)] hover:text-[var(--nb-text-primary)]"
-              }`}
-          >
-            <MapOutlined sx={{ fontSize: 13 }} />
-          </button>
+                }`}
+            >
+              <MapOutlined sx={{ fontSize: 13 }} />
+            </button>
+          </NotebookTooltip>
 
-          <button
-            type="button"
-            onClick={(e: React.MouseEvent) => {
-              e.stopPropagation();
-              navigator.clipboard.writeText(cell.code);
-              onCopyCellCode(cell.id);
-            }}
-            title={copiedCellCodeId === cell.id ? "Copied!" : "Copy code"}
-            className={`p-1 rounded flex items-center justify-center transition-all duration-150 hover:bg-[var(--nb-bg-hover)] ${copiedCellCodeId === cell.id
-              ? "opacity-100 text-[var(--cell-accent-green)]"
-              : "opacity-50 hover:opacity-100 text-[var(--nb-text-muted)] hover:text-[var(--nb-text-primary)]"
-              }`}
-          >
+          <NotebookTooltip title={copiedCellCodeId === cell.id ? "Copied!" : "Copy code"}>
+            <button
+              type="button"
+              onClick={(e: React.MouseEvent) => {
+                e.stopPropagation();
+                navigator.clipboard.writeText(cell.code);
+                onCopyCellCode(cell.id);
+              }}
+              className={`p-1 rounded flex items-center justify-center cursor-pointer transition-all duration-150 hover:bg-[var(--nb-bg-hover)] ${copiedCellCodeId === cell.id
+                ? "opacity-100 text-[var(--cell-accent-green)]"
+                : "opacity-50 hover:opacity-100 text-[var(--nb-text-muted)] hover:text-[var(--nb-text-primary)]"
+                }`}
+            >
             {copiedCellCodeId === cell.id ? (
               <CheckIcon sx={{ fontSize: 13 }} />
             ) : (
               <ContentCopyIcon sx={{ fontSize: 13 }} />
             )}
           </button>
-        </div>
-      </div>
-
-      {/* Monaco Code Scroll Area */}
-      <div className="w-full grow min-h-0 min-w-0 pt-1">
-        <Editor
-          height="100%"
-          language="javascript"
-          theme="dfnb-dark"
-          beforeMount={defineMonacoTheme}
-          onMount={(editor, monaco) => {
-            editorInstanceRef.current = editor;
-            if (cellRef.current) {
-              (cellRef.current as any).__monacoEditor = editor;
-            }
-            editor.onDidFocusEditorText(() => {
-              onSelectCell?.(cellIdRef.current);
-            });
-            editor.onDidChangeCursorPosition((e) => {
-              setCursorPosition({
-                line: e.position.lineNumber,
-                col: e.position.column,
-              });
-            });
-            registerCellKeyboardShortcuts({
-              editor,
-              monaco,
-              getCellId: () => cellIdRef.current,
-              getIndex: () => indexRef.current,
-              getTotalCells: () => totalCellsRef.current,
-              onRun: (id: string) => onRunRef.current(id),
-              onAddCell: (idx: number, type: CellType) => onAddCellRef.current(idx, type),
-              onAdvanceCell: (idx: number) => onAdvanceCellRef.current?.(idx),
-              onSplitCell: (idx: number, b: string, a: string) => onSplitCellRef.current?.(idx, b, a),
-              cellContainerRef: cellRef,
-            });
-          }}
-          value={cell.code}
-          onChange={(newVal) => onUpdateCode(cell.id, newVal || "")}
-          options={editorOptions}
-        />
-      </div>
-
-      {/* Dedicated Padded Editor Footer Bar - completely seamless with cell code background, zero dividing borders */}
-      <div className="h-6 shrink-0 flex items-center px-3 bg-transparent select-none pointer-events-none overflow-hidden whitespace-nowrap">
-        <ResponsiveCluster
-          items={footerItems}
-          showOverflowMenu={false}
-          gap={8}
-          className="w-full text-[9px] font-mono text-[var(--nb-text-subtle)]"
-        />
+        </NotebookTooltip>
       </div>
     </div>
+
+      {/* Monaco Code Scroll Area */ }
+  <div className="w-full grow min-h-0 min-w-0 pt-1">
+    <Editor
+      height="100%"
+      language="javascript"
+      theme="dfnb-dark"
+      beforeMount={defineMonacoTheme}
+      onMount={(editor, monaco) => {
+        editorInstanceRef.current = editor;
+        if (cellRef.current) {
+          (cellRef.current as any).__monacoEditor = editor;
+        }
+        editor.onDidFocusEditorText(() => {
+          onSelectCell?.(cellIdRef.current);
+        });
+        editor.onDidChangeCursorPosition((e) => {
+          setCursorPosition({
+            line: e.position.lineNumber,
+            col: e.position.column,
+          });
+        });
+        registerCellKeyboardShortcuts({
+          editor,
+          monaco,
+          getCellId: () => cellIdRef.current,
+          getIndex: () => indexRef.current,
+          getTotalCells: () => totalCellsRef.current,
+          onRun: (id: string) => onRunRef.current(id),
+          onAddCell: (idx: number, type: CellType) => onAddCellRef.current(idx, type),
+          onAdvanceCell: (idx: number) => onAdvanceCellRef.current?.(idx),
+          onSplitCell: (idx: number, b: string, a: string) => onSplitCellRef.current?.(idx, b, a),
+          cellContainerRef: cellRef,
+        });
+      }}
+      value={cell.code}
+      onChange={(newVal) => onUpdateCode(cell.id, newVal || "")}
+      options={editorOptions}
+    />
+  </div>
+
+  {/* Dedicated Padded Editor Footer Bar - completely seamless with cell code background, zero dividing borders */ }
+  <div className="h-6 shrink-0 flex items-center px-3 bg-transparent select-none pointer-events-none overflow-hidden whitespace-nowrap">
+    <ResponsiveCluster
+      items={footerItems}
+      showOverflowMenu={false}
+      gap={8}
+      className="w-full text-[9px] font-mono text-[var(--nb-text-subtle)]"
+    />
+  </div>
+    </div >
   );
 }
 

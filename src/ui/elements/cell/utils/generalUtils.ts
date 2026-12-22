@@ -128,7 +128,7 @@ export function getStatusDotClass(
   if (hasRun) {
     return "bg-[var(--cell-accent-green)] shadow-[var(--cell-glow-green)]";
   }
-  return "bg-zinc-600/70";
+  return "bg-[var(--nb-text-subtle)]";
 }
 
 /**
@@ -158,20 +158,21 @@ export function getAccentBarClass(
 /**
  * Registers the custom Dark Monaco theme for notebook code editing.
  */
-export function defineMonacoTheme(monaco: any): void {
+export function defineMonacoTheme(monaco: any, options?: { codeBg?: string }): void {
+  const codeBg = options?.codeBg ?? "#050505";
   monaco.editor.defineTheme("dfnb-dark", {
     base: "vs-dark",
     inherit: true,
     rules: [],
     colors: {
-      "editor.background": "#050505",
+      "editor.background": codeBg,
       "editor.lineHighlightBackground": "#111111",
-      "editorGutter.background": "#050505",
+      "editorGutter.background": codeBg,
       "scrollbar.shadow": "#00000066",
       "scrollbarSlider.background": "#ffffff14",
       "scrollbarSlider.hoverBackground": "#ffffff26",
       "scrollbarSlider.activeBackground": "#ffffff38",
-      "minimap.background": "#050505",
+      "minimap.background": codeBg,
       "minimapSlider.background": "#ffffff14",
       "minimapSlider.hoverBackground": "#ffffff26",
       "minimapSlider.activeBackground": "#ffffff38",
@@ -191,6 +192,45 @@ export function calculateGridSteps(gridWidth: number, totalCols: number, rowHeig
 /**
  * Calculates bounded 2D cell grid position (x, y) from cursor coordinates and offsets.
  */
+/**
+ * How far grid content has shifted relative to a container rect measured at drag start.
+ * If the container itself scrolls, its rect stays fixed so the full scroll position applies;
+ * if an ancestor scrolls, the rect moved with it so only the delta since drag start applies.
+ */
+export function calculateScrollContentOffset(params: {
+  current: number;
+  initial: number;
+  isContainerScroller: boolean;
+}): number {
+  const { current, initial, isContainerScroller } = params;
+  return isContainerScroller ? current : current - initial;
+}
+
+/**
+ * Layout to commit on drop, or null if the notebook already holds it. Compare against what was
+ * last committed (not the drag-start layout): an edge commit may already have moved the cell.
+ */
+export function getLayoutToCommit(
+  committed: { x: number; y: number; w: number; h: number },
+  final: { x: number; y: number; w: number; h: number }
+): { x: number; y: number; w: number; h: number } | null {
+  const isSame = committed.x === final.x && committed.y === final.y && committed.w === final.w && committed.h === final.h;
+  return isSame ? null : { x: final.x, y: final.y, w: final.w, h: final.h };
+}
+
+/** True when a cell is within one cell of the grid's right/bottom edge, i.e. the grid should grow. */
+export function isCellNearGridEdge(params: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  totalCols: number;
+  totalRows: number;
+}): boolean {
+  const { x, y, w, h, totalCols, totalRows } = params;
+  return x + w >= totalCols - 1 || y + h >= totalRows - 1;
+}
+
 export function calculateCellMoveCoordinates(params: {
   clientX: number;
   clientY: number;

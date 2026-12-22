@@ -5,7 +5,7 @@ import { ExpandMore } from "@mui/icons-material";
 import { CodeCellOutputProps, VariableDisplayItem } from "./types";
 import { hasCellOutput } from "../../utils";
 import { DFDataGrid, Carousel } from "@elements";
-import { getVariableDisplayItems } from "./utils";
+import { getDefaultVariableIndex, getVariableDisplayItems } from "./utils";
 
 
 import VariableCarouselHeader from "./components/variable-carousel-header/VariableCarouselHeader";
@@ -145,14 +145,14 @@ function CodeCellOutputInner({
   const items = React.useMemo(() => getVariableDisplayItems(cell), [cell]);
   const [selectedVarIndex, setSelectedVarIndex] = React.useState<number | null>(null);
 
-  // If a cell produces variables as well as logs, default to the primary data variable (index 1)
-  const defaultIndex = React.useMemo(() => {
-    if (items.length === 0) return 0;
-    if (items.length > 1 && items[0].isConsole) {
-      return 1;
-    }
-    return 0;
-  }, [items]);
+  React.useEffect(() => {
+    setSelectedVarIndex(null);
+  }, [cell.timeTaken, cell.output]);
+
+  const defaultIndex = React.useMemo(
+    () => getDefaultVariableIndex(items, cell.output),
+    [items, cell.output]
+  );
 
   const activeIndex =
     items.length === 0
@@ -200,6 +200,15 @@ function CodeCellOutputInner({
         ? "error"
         : "success";
 
+  if (cell.timeTaken === "...") {
+    return (
+      <div className="mt-1.5 bg-[var(--cell-bg-running)] p-6 rounded-xl flex items-center justify-center gap-3 text-[12px] text-[var(--nb-text-primary)] shrink-0 grow">
+        <CircularProgress size={16} sx={{ color: "var(--nb-text-primary)" }} />
+        <span>Running...</span>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col grow min-h-0 relative group/output h-full">
       {/* 1. Variable Carousel Header at the very top */}
@@ -217,21 +226,13 @@ function CodeCellOutputInner({
 
       {/* 2. Error Banner */}
       {cell.error && (
-        <div className="mt-1.5 bg-[var(--cell-bg-error)] border border-rose-500/20 p-3 rounded-xl font-mono text-[11px] text-[var(--cell-text-error)] flex flex-col gap-1 overflow-x-auto shrink-0">
-          <span className="font-bold text-rose-300">Execution Error:</span>
+        <div className="mt-1.5 bg-[var(--cell-bg-error)] border border-[rgba(var(--rgb-rose),0.2)] p-3 rounded-xl font-mono text-[11px] text-[var(--cell-text-error)] flex flex-col gap-1 overflow-x-auto shrink-0">
+          <span className="font-bold text-[rgb(var(--rgb-rose-soft))]">Execution Error:</span>
           <span className="whitespace-pre-wrap leading-relaxed">{cell.error}</span>
         </div>
       )}
 
-      {/* 3. Running Indicator */}
-      {cell.timeTaken === "..." && (
-        <div className="mt-1.5 bg-[var(--cell-bg-running)] border border-white/[0.04] p-6 rounded-xl flex items-center justify-center gap-3 text-[11px] font-mono text-[var(--cell-accent-blue)] shrink-0">
-          <CircularProgress size={16} sx={{ color: "var(--cell-accent-blue)" }} />
-          <span>Processing script execution...</span>
-        </div>
-      )}
-
-      {/* 4. Active Visualizer Stage - generic Carousel element */}
+      {/* 3. Active Visualizer Stage - generic Carousel element */}
       {items.length > 0 && (
         <Carousel
           activeIndex={activeIndex}

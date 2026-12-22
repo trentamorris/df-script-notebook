@@ -32,15 +32,29 @@ export interface CellState {
   variables?: Record<string, any>;
 }
 
+/** `expand`: the grid grows when a cell is dragged to its edge. `fixed`: it never grows. */
+export type GridEdgeMode = "expand" | "fixed";
+
+export type GridSizeUnit = "%" | "px" | "rem" | "vw" | "vh" | "dvh" | "svh";
+
 export interface PageGridConfig {
   columns: number;
   rows: number;
   rowHeight: number; // in pixels, default 48px
   showGridLines: boolean;
   colWidthPct?: number;
+  colWidthUnit?: GridSizeUnit; // default "%"
   rowHeightPct?: number;
+  rowHeightUnit?: GridSizeUnit; // default "%"
   maxWidthPct?: number;
   maxHeightPct?: number;
+  edgeMode?: GridEdgeMode; // default "expand"
+  edgeAddColumns?: number; // columns added per edge growth (expand mode), default 12
+  edgeAddRows?: number; // rows added per edge growth (expand mode), default 4
+  minColumns?: number; // default 1
+  minRows?: number; // default 1
+  maxColumns?: number; // default 500
+  maxRows?: number; // default 500
 }
 
 export interface NotebookPage {
@@ -89,6 +103,43 @@ export interface NotebookCommand {
   name: string;
   defaultKeybinding: string;
   mode: CommandMode;
+}
+
+export interface NotebookTheme {
+  canvas?: {
+    bg?: string;
+    surface?: string;
+    toolbar?: string;
+    border?: string;
+    gridDot?: string;
+    gridDotAccent?: string;
+    text?: string;
+    textMuted?: string;
+  };
+  cell?: {
+    bg?: string;
+    bgHover?: string;
+    bgActive?: string;
+    codeBg?: string;
+    border?: string;
+    focusBorder?: string;
+    accent?: string;
+  };
+  scrollbar?: {
+    track?: string;
+    thumb?: string;
+    thumbHover?: string;
+    width?: string;
+  };
+  status?: {
+    success?: string;
+    warning?: string;
+    error?: string;
+  };
+  fonts?: {
+    sans?: string;
+    mono?: string;
+  };
 }
 
 /** State Types */

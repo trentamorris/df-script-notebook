@@ -1,5 +1,5 @@
 import React from "react";
-import { OpenInFull, CloseFullscreen } from "@mui/icons-material";
+import { OpenInFullRounded, CloseFullscreenRounded } from "@mui/icons-material";
 import { Chip } from "../../../../chip/Chip";
 import { useCellContext } from "../../../hooks/useCellContext";
 
@@ -26,9 +26,9 @@ export function CellFullscreenButton() {
       }`}
     >
       {isFullscreen ? (
-        <CloseFullscreen sx={{ fontSize: 15 }} />
+        <CloseFullscreenRounded sx={{ fontSize: 17, stroke: "currentColor", strokeWidth: 0.35 }} />
       ) : (
-        <OpenInFull sx={{ fontSize: 15 }} />
+        <OpenInFullRounded sx={{ fontSize: 17, stroke: "currentColor", strokeWidth: 0.35 }} />
       )}
     </Chip>
   );

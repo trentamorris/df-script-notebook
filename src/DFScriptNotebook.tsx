@@ -1,6 +1,12 @@
 import React from "react";
-import { CellLayout, CellState, CellType, NotebookFile, NotebookPage, PageGridConfig } from "./types";
+import { CellLayout, CellState, CellType, NotebookFile, NotebookPage, NotebookTheme, PageGridConfig } from "./types";
+import { calculateEdgeGrowth, resolveEdgeGrowth } from "./utils/gridEdgeUtils";
 import { CANVAS_2_CELLS, DEFAULT_GRID_CONFIG, WELCOME_NOTEBOOK } from "./constants";
+import { GridCanvasToolbar, GridDimensionsBody } from "./ui/elements/grid-canvas/slots/grid-canvas-toolbar/GridCanvasToolbar";
+import { GridCanvasContext } from "./ui/elements/grid-canvas/context";
+import { Close } from "@mui/icons-material";
+
+const DESKTOP_BREAKPOINT_QUERY = "(min-width: 768px)";
 import { $df } from "df-script";
 import { downloadNotebookFile, parseNotebookJson, reorderArray } from "./utils";
 import { runCellCode } from "./ui/elements";
@@ -10,11 +16,67 @@ import NotebookBody from "./ui/sections/notebook-body/NotebookBody";
 import styles from "./styles.module.css";
 
 
-export interface DFScriptNotebookProps {
-  initialState?: Partial<NotebookFile>;
+const THEME_VAR_MAP: Record<string, Record<string, string>> = {
+  canvas: {
+    bg: "--nb-bg-app",
+    surface: "--nb-bg-surface",
+    toolbar: "--nb-bg-toolbar",
+    border: "--nb-border-default",
+    gridDot: "--nb-grid-dot",
+    gridDotAccent: "--nb-grid-dot-accent",
+    text: "--nb-text-primary",
+    textMuted: "--nb-text-muted",
+  },
+  cell: {
+    bg: "--rgb-cell-base",
+    bgHover: "--rgb-cell-hover",
+    bgActive: "--rgb-cell-active",
+    codeBg: "--nb-bg-code",
+    border: "--nb-border-cell",
+    focusBorder: "--nb-border-focus",
+    accent: "--rgb-blue",
+  },
+  scrollbar: {
+    track: "--nb-scrollbar-track",
+    thumb: "--nb-scrollbar-thumb",
+    thumbHover: "--nb-scrollbar-thumb-hover",
+    width: "--nb-scrollbar-width",
+  },
+  status: {
+    success: "--rgb-green",
+    warning: "--nb-warning",
+    error: "--rgb-red",
+  },
+  fonts: {
+    sans: "--nb-font-sans",
+    mono: "--nb-font-mono",
+  },
+};
+
+function _themeToCssVars(theme?: NotebookTheme): React.CSSProperties | undefined {
+  if (!theme) return undefined;
+  const vars: Record<string, string> = {};
+  for (const [group, map] of Object.entries(THEME_VAR_MAP)) {
+    const groupVal = theme[group as keyof NotebookTheme];
+    if (!groupVal) continue;
+    for (const [key, cssVar] of Object.entries(map)) {
+      const val = (groupVal as Record<string, string | undefined>)[key];
+      if (val !== undefined) vars[cssVar] = val;
+    }
+  }
+  return vars as React.CSSProperties;
 }
 
-export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps = {}) {
+export interface DFScriptNotebookProps {
+  initialState?: Partial<NotebookFile>;
+  /** Optional theme overrides mapped to CSS variables on the notebook root. */
+  theme?: NotebookTheme;
+}
+
+export default function DFScriptNotebook({
+  initialState,
+  theme,
+}: DFScriptNotebookProps = {}) {
   const [notebookName, setNotebookName] = React.useState(initialState?.name ?? "untitled_notebook.dfnb");
   const [packages, setPackages] = React.useState<Record<string, string>>(
     () => initialState?.packages ?? { arquero: "7.2.0" }
@@ -23,20 +85,36 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
   const [pages, setPages] = React.useState<NotebookPage[]>([
     {
       id: "page-1",
-      title: "Canvas 1",
+      title: "JS vs df-script",
       cellIds: WELCOME_NOTEBOOK.map((c) => c.id),
       gridConfig: DEFAULT_GRID_CONFIG,
     },
     {
       id: "page-2",
-      title: "Canvas 2",
+      title: "JS vs df-script vs Arquero",
       cellIds: CANVAS_2_CELLS.map((c) => c.id),
-      gridConfig: DEFAULT_GRID_CONFIG,
+      gridConfig: {
+        ...DEFAULT_GRID_CONFIG,
+        columns: 12,
+        colWidthPct: 100 / 12,
+      },
     },
   ]);
   const [activePageId, setActivePageId] = React.useState<string>("page-1");
   const [editingPageId, setEditingPageId] = React.useState<string | null>(null);
   const [showGridConfigModal, setShowGridConfigModal] = React.useState(false);
+  const [isDesktopViewport, setIsDesktopViewport] = React.useState(() =>
+    typeof window !== "undefined" ? window.matchMedia(DESKTOP_BREAKPOINT_QUERY).matches : true
+  );
+  const notebookRootRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia(DESKTOP_BREAKPOINT_QUERY);
+    const onChange = (e: MediaQueryListEvent) => setIsDesktopViewport(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   const [cells, setCells] = React.useState<CellState[]>(() =>
     [...WELCOME_NOTEBOOK, ...CANVAS_2_CELLS].map((c, idx) => ({
@@ -74,7 +152,6 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const activePage = pages.find((p) => p.id === activePageId);
-  const isCanvas = (activePage?.layoutMode ?? "canvas") === "canvas";
   const gridConfig = activePage?.gridConfig ?? DEFAULT_GRID_CONFIG;
   const pageCellIds = activePage ? activePage.cellIds : [];
   const activeCells = pageCellIds
@@ -144,15 +221,15 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
       prev.map((c) =>
         c.id === cellId
           ? {
-              ...c,
-              output: result.output,
-              error: result.error,
-              timeTaken: result.timeTaken,
-              lastRunTime: result.runTimestamp,
-              execIndex: runNum,
-              logs: result.logs,
-              variables: result.newScopeVariables,
-            }
+            ...c,
+            output: result.output,
+            error: result.error,
+            timeTaken: result.timeTaken,
+            lastRunTime: result.runTimestamp,
+            execIndex: runNum,
+            logs: result.logs,
+            variables: result.newScopeVariables,
+          }
           : c
       )
     );
@@ -489,22 +566,12 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
       prev.map((c) =>
         c.id === id
           ? {
-              ...c,
-              type,
-              ...(type === "code" ? { isCodeCollapsed: false } : {}),
-            }
+            ...c,
+            type,
+            ...(type === "code" ? { isCodeCollapsed: false } : {}),
+          }
           : c
       )
-    );
-  };
-
-  const togglePageLayoutMode = () => {
-    setPages((prev) =>
-      prev.map((p) => {
-        if (p.id !== activePageId) return p;
-        const currentMode = p.layoutMode ?? "canvas";
-        return { ...p, layoutMode: currentMode === "canvas" ? "document" : "canvas" };
-      })
     );
   };
 
@@ -527,14 +594,14 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
       prev.map((c) =>
         c.id === id
           ? {
-              ...c,
-              output: null,
-              error: null,
-              timeTaken: null,
-              lastRunTime: null,
-              execIndex: null,
-              logs: [],
-            }
+            ...c,
+            output: null,
+            error: null,
+            timeTaken: null,
+            lastRunTime: null,
+            execIndex: null,
+            logs: [],
+          }
           : c
       )
     );
@@ -561,22 +628,25 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
   };
 
   const updateCellLayout = (id: string, newLayout: Partial<CellLayout>) => {
-    setCells((prev) =>
-      prev.map((c) => {
-        if (c.id !== id) return c;
-        const current = c.layout ?? { x: 0, y: 0, w: 12, h: 6, z: 1 };
-        return {
-          ...c,
-          layout: {
-            x: newLayout.x !== undefined ? newLayout.x : current.x,
-            y: newLayout.y !== undefined ? newLayout.y : current.y,
-            w: newLayout.w !== undefined ? newLayout.w : current.w,
-            h: newLayout.h !== undefined ? newLayout.h : current.h,
-            z: newLayout.z !== undefined ? newLayout.z : (current.z ?? 1),
-          },
-        };
-      })
-    );
+    const cell = cells.find((c) => c.id === id);
+    const current = cell?.layout ?? { x: 0, y: 0, w: 12, h: 6, z: 1 };
+    const merged = {
+      x: newLayout.x !== undefined ? newLayout.x : current.x,
+      y: newLayout.y !== undefined ? newLayout.y : current.y,
+      w: newLayout.w !== undefined ? newLayout.w : current.w,
+      h: newLayout.h !== undefined ? newLayout.h : current.h,
+      z: newLayout.z !== undefined ? newLayout.z : (current.z ?? 1),
+    };
+
+    setCells((prev) => prev.map((c) => (c.id === id ? { ...c, layout: merged } : c)));
+
+    const grown = calculateEdgeGrowth({
+      layout: merged,
+      columns: gridConfig.columns,
+      rows: gridConfig.rows,
+      growth: resolveEdgeGrowth(gridConfig),
+    });
+    if (grown.didGrow) updatePageGridConfig({ columns: grown.columns, rows: grown.rows });
   };
 
   const updatePageGridConfig = (config: Partial<PageGridConfig>) => {
@@ -989,7 +1059,6 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
         );
       },
       onClearOutputs: clearOutputs,
-      onToggleLayoutMode: togglePageLayoutMode,
       onSaveNotebook: () =>
         downloadNotebookFile({ name: notebookName, cells, pages, activePageId }),
     });
@@ -997,9 +1066,13 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
 
   return (
     <div
+      ref={notebookRootRef}
       id="df-script-notebook"
       className={`${styles.notebook} grow h-full overflow-hidden bg-[var(--nb-bg-app)] flex flex-col min-w-0 select-text animate-fade-in`}
+      style={_themeToCssVars(theme)}
     >
+      <div className="flex-1 flex flex-row min-w-0 min-h-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
       <NotebookHeader
         packages={packages}
         onAddPackage={(name: string, version: string) =>
@@ -1014,7 +1087,6 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
         }
         notebookName={notebookName}
         isEditingName={isEditingName}
-        layoutMode={isCanvas ? "canvas" : "document"}
         onSetNotebookName={setNotebookName}
         onSetIsEditingName={setIsEditingName}
         onAddCell={(type: CellType) => addCellAtIndex(activeCells.length, type)}
@@ -1025,7 +1097,6 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
           downloadNotebookFile({ name: notebookName, cells, pages, activePageId })
         }
         onTriggerLoadNotebook={() => fileInputRef.current?.click()}
-        onToggleLayoutMode={togglePageLayoutMode}
         onFileChange={handleFileChange}
         fileInputRef={fileInputRef}
         bindings={customKeybindings}
@@ -1041,7 +1112,6 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
 
       <NotebookBody
         activeCells={activeCells}
-        isCanvas={isCanvas}
         gridConfig={gridConfig}
         activeCellId={activeCellId}
         copiedCellId={copiedCellId}
@@ -1077,9 +1147,9 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
             prev.map((c) =>
               c.id === id
                 ? {
-                    ...c,
-                    splitOrientation: c.splitOrientation === "horizontal" ? "vertical" : "horizontal",
-                  }
+                  ...c,
+                  splitOrientation: c.splitOrientation === "horizontal" ? "vertical" : "horizontal",
+                }
                 : c
             )
           )
@@ -1108,6 +1178,53 @@ export default function DFScriptNotebook({ initialState }: DFScriptNotebookProps
         onOpenCommands={() => setIsCommandsOpen(true)}
         keybindings={customKeybindings}
       />
+      </div>
+
+      {isDesktopViewport && showGridConfigModal && (
+        <div className={`${styles.gridDimensionsPanel} relative shrink-0 h-full flex flex-col bg-[var(--nb-bg-app)] border-l border-[var(--nb-border-cell)] min-h-0 select-none z-30`}>
+          <div className="flex items-center justify-between px-3 h-12 shrink-0">
+            <span className="text-sm font-semibold text-[var(--nb-text-primary)]">Grid Dimensions</span>
+            <button
+              type="button"
+              onClick={() => setShowGridConfigModal(false)}
+              className="p-1 rounded hover:bg-white/[0.08] text-[var(--nb-text-secondary)] hover:text-[var(--nb-text-primary)] transition-colors cursor-pointer"
+              aria-label="Close Grid Dimensions"
+            >
+              <Close sx={{ fontSize: 16 }} />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto py-1">
+            <GridDimensionsBody
+              gridConfig={gridConfig}
+              onUpdateGridConfig={updatePageGridConfig}
+            />
+          </div>
+        </div>
+      )}
+      </div>
+
+      <GridCanvasContext.Provider
+        value={{
+          gridConfig,
+          isInteracting,
+          isDesktop: isDesktopViewport,
+          isOptionsPanelOpen: showGridConfigModal,
+          onToggleOptionsPanel: () => setShowGridConfigModal((prev) => !prev),
+          pages,
+          activePageId,
+          editingPageId,
+          showGridConfigModal,
+          onSelectPage: setActivePageId,
+          onAddPage: addPage,
+          onDeletePage: deletePage,
+          onRenamePage: renamePage,
+          onSetEditingPageId: setEditingPageId,
+          onToggleGridModal: () => setShowGridConfigModal((prev) => !prev),
+          onUpdateGridConfig: updatePageGridConfig,
+        }}
+      >
+        <GridCanvasToolbar />
+      </GridCanvasContext.Provider>
     </div>
   );
 }

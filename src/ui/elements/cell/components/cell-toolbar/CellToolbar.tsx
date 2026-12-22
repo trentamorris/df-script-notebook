@@ -414,7 +414,7 @@ export const CellToolbar = React.forwardRef<HTMLDivElement, CellToolbarProps>(
             <div className="flex-1 min-w-0 flex items-center">
               <ResponsiveCluster
                 items={toolbarItems}
-                className="flex-1 min-w-0 [&_button]:!bg-transparent [&_button:hover]:!bg-white/[0.08]"
+                className="flex-1 min-w-0 [&_button]:!bg-transparent [&_button:not([data-hover-feedback='false']):hover]:!bg-[var(--nb-bg-hover)]"
               />
               <div
                 onPointerDown={(e) => e.stopPropagation()}

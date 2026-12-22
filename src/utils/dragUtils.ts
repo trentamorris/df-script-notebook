@@ -28,12 +28,17 @@ export type DragInteractionEvent = DragClientCoordinates & {
   pointerType: DragPointerType;
 };
 
-export type DragPositionResult = {
+export type AxisPositionResult = {
   px: number;
   percent: number;
   normalizedPercent: number;
   minPx: number;
   maxPx: number;
+};
+
+export type DragPositionResult = AxisPositionResult & {
+  x: AxisPositionResult;
+  y: AxisPositionResult;
   containerRect: DragContainerRect;
 };
 
@@ -52,6 +57,8 @@ export interface DragSessionState {
   maxPx: number;
   snapPointsPx?: number[];
   grabOffset: number;
+  grabOffsetX: number;
+  grabOffsetY: number;
   lastPos: number;
   lastTime: number;
   velocity: number;
@@ -116,7 +123,7 @@ interface CalculatePositionParams extends DragClientCoordinates {
 /** Converts the pointer position to a clamped pixel distance from the anchor edge of the container. */
 export function calculatePosition(
   params: CalculatePositionParams
-): Omit<DragEndResult, "velocity" | "snap" | "containerRect"> {
+): AxisPositionResult {
   const { clientX, clientY, state, orientation, anchor, invert = false } = params;
   const { rect, minPx, maxPx, axisSize, grabOffset } = state;
 
@@ -164,6 +171,8 @@ export type DragSession = {
   end: (clientX: number, clientY: number) => void;
   /** Steps handle by offset, jumping to adjacent snap point if available. */
   nudge: (offset: DragPointer) => void;
+  /** Re-reads container size and scroll extent (e.g. after the grid grew mid-drag). Forces one layout. */
+  remeasure: () => void;
 };
 
 export type StartDragSessionParams = {
@@ -202,6 +211,8 @@ export const startDragSession = (
   const handleRect = handleEl?.getBoundingClientRect();
   const movingEdge = handleRect ? { left: handleRect.right, right: handleRect.left, top: handleRect.bottom, bottom: handleRect.top }[anchor] : 0;
   const grabOffset = handleRect ? movingEdge - (orientation === "horizontal" ? clientX : clientY) : 0;
+  const grabOffsetX = handleRect ? handleRect.left - clientX : 0;
+  const grabOffsetY = handleRect ? handleRect.top - clientY : 0;
 
   const state: DragSessionState = {
     rect: {
@@ -217,6 +228,8 @@ export const startDragSession = (
     maxPx,
     snapPointsPx,
     grabOffset,
+    grabOffsetX,
+    grabOffsetY,
     lastPos: orientation === "horizontal" ? clientX : clientY,
     lastTime: performance.now(),
     velocity: 0,
@@ -224,6 +237,41 @@ export const startDragSession = (
   };
 
   initialProps.onPointerDown?.({ clientX, clientY, pointerType }, state.rect);
+
+  // scrollWidth/scrollHeight force a synchronous layout; read once per session (and on remeasure), not per pointer move.
+  const scrollExtent = { maxX: 0, maxY: 0 };
+  const remeasure = () => {
+    state.rect.adjustedWidth = container.clientWidth - box.left.padding - box.right.padding;
+    state.rect.adjustedHeight = container.clientHeight - box.top.padding - box.bottom.padding;
+    scrollExtent.maxX = Math.max(state.rect.adjustedWidth, container.scrollWidth - box.left.padding - box.right.padding);
+    scrollExtent.maxY = Math.max(state.rect.adjustedHeight, container.scrollHeight - box.top.padding - box.bottom.padding);
+  };
+  remeasure();
+
+  const calculateBothAxes = (x: number, y: number): { x: AxisPositionResult; y: AxisPositionResult } => {
+    const { rect } = state;
+    const { maxX, maxY } = scrollExtent;
+    const rawX = x + state.grabOffsetX - rect.containerLeftX;
+    const rawY = y + state.grabOffsetY - rect.containerTopY;
+    const xPx = clamp(rawX, 0, maxX);
+    const yPx = clamp(rawY, 0, maxY);
+    return {
+      x: {
+        px: xPx,
+        percent: toPercent(xPx, maxX),
+        normalizedPercent: toPercent(xPx, maxX),
+        minPx: 0,
+        maxPx: maxX,
+      },
+      y: {
+        px: yPx,
+        percent: toPercent(yPx, maxY),
+        normalizedPercent: toPercent(yPx, maxY),
+        minPx: 0,
+        maxPx: maxY,
+      },
+    };
+  };
 
   const calculateMove = (x: number, y: number, now: number): DragPositionResult => {
     const { orientation, anchor, invert } = getProps();
@@ -241,12 +289,14 @@ export const startDragSession = (
     }
 
     const position = calculatePosition({ clientX: x, clientY: y, state, orientation, anchor, invert });
-    return { ...position, containerRect: state.rect };
+    const axes = calculateBothAxes(x, y);
+    return { ...position, ...axes, containerRect: state.rect };
   };
 
   const calculateEnd = (x: number, y: number, now: number): DragEndResult => {
     const { orientation, anchor, invert } = getProps();
     const position = calculatePosition({ clientX: x, clientY: y, state, orientation, anchor, invert });
+    const axes = calculateBothAxes(x, y);
 
     const axisDirection = (anchor === "bottom" || anchor === "right" ? -1 : 1) * (invert ? -1 : 1);
     const isVelocityStale = now - state.lastTime > VELOCITY_STALE_MS;
@@ -254,6 +304,7 @@ export const startDragSession = (
 
     const payload: DragEndResult = {
       ...position,
+      ...axes,
       containerRect: state.rect,
       velocity: velocityPx,
     };
@@ -280,6 +331,7 @@ export const startDragSession = (
       const payload = calculateEnd(x, y, performance.now());
       getProps().onPointerUp?.(payload, { clientX: x, clientY: y, pointerType });
     },
+    remeasure,
     nudge: (offset) => {
       const x = clientX + offset.x;
       const y = clientY + offset.y;
@@ -420,7 +472,14 @@ export const useDragAutoScroll = (options: DragAutoScrollOptions): { update: () 
       const pointer = getPointer();
       if (!container || !pointer) return false;
 
-      const containerRect = container.getBoundingClientRect();
+      // Clip to the window so an edge is reachable even when the scroller extends offscreen.
+      const rawRect = container.getBoundingClientRect();
+      const containerRect = {
+        left: Math.max(rawRect.left, 0),
+        top: Math.max(rawRect.top, 0),
+        right: Math.min(rawRect.right, window.innerWidth),
+        bottom: Math.min(rawRect.bottom, window.innerHeight),
+      };
       const draggedRect = getDraggedRect?.() ?? null;
       const scrollDelta: Record<DragAxis, number> = { x: 0, y: 0 };
       let isInEdgeZone = false;

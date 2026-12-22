@@ -1,5 +1,5 @@
 import React from "react";
-import { DriveFileMoveOutlined, Add, CheckBox, CheckBoxOutlineBlank } from "@mui/icons-material";
+import { DriveFileMoveRounded, Add, CheckBox, CheckBoxOutlineBlank } from "@mui/icons-material";
 import { Chip } from "../../../../chip/Chip";
 import { useCellContext } from "../../../hooks/useCellContext";
 import { useGridCanvas } from "../../../../grid-canvas/hooks/useGridCanvas";
@@ -90,7 +90,7 @@ export function CellMoveToCanvasButton() {
             : ""
           }`}
       >
-        <DriveFileMoveOutlined sx={{ fontSize: 16 }} />
+        <DriveFileMoveRounded sx={{ fontSize: 17 }} />
       </Chip>
 
       <PanelNavigation

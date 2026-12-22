@@ -12,6 +12,13 @@ import {
 import { ScrollableCanvas, ScrollableCanvasHandle } from "../../../..";
 import { Chip, PanelNavigation } from "../../../..";
 import { useGridCanvas } from "../../hooks/useGridCanvas";
+import { SlidingPill } from "../../../sliding-pill/SlidingPill";
+import { resolveEdgeGrowth } from "../../../../../utils/gridEdgeUtils";
+import { NOTEBOOK_PACKAGE_NAME, NOTEBOOK_PACKAGE_VERSION } from "../../../../../constants";
+import { GridSizeUnit, PageGridConfig } from "../../../../../types";
+
+const WIDTH_UNITS: GridSizeUnit[] = ["%", "px", "rem", "vw"];
+const HEIGHT_UNITS: GridSizeUnit[] = ["%", "px", "rem", "vh", "dvh", "svh"];
 import {
   GridCanvasToolbarProps,
   GridCanvasDimensionsFlyoutProps,
@@ -43,6 +50,9 @@ function DimensionStepperRow({
   max,
   step = 1,
   suffix = "",
+  unit,
+  units,
+  onUnitChange,
   onChange,
 }: {
   label: string;
@@ -51,18 +61,24 @@ function DimensionStepperRow({
   max?: number;
   step?: number;
   suffix?: string;
+  unit?: GridSizeUnit;
+  units?: GridSizeUnit[];
+  onUnitChange?: (next: GridSizeUnit) => void;
   onChange: (next: number) => void;
 }) {
   const [isEditing, setIsEditing] = React.useState(false);
-  const [draft, setDraft] = React.useState(String(value));
+  const displayValue = Number.isInteger(value) ? value : Number(value.toFixed(2));
+  const [draft, setDraft] = React.useState(String(displayValue));
 
   const clamp = (n: number) =>
     max !== undefined ? Math.max(min, Math.min(max, n)) : Math.max(min, n);
 
+  const round = (n: number) => Number(n.toFixed(2));
+
   const commit = () => {
-    const parsed = parseInt(draft, 10);
+    const parsed = parseFloat(draft);
     if (!Number.isNaN(parsed)) {
-      onChange(clamp(parsed));
+      onChange(round(clamp(parsed)));
     }
     setIsEditing(false);
   };
@@ -90,20 +106,35 @@ function DimensionStepperRow({
           <span
             onDoubleClick={(e) => {
               e.stopPropagation();
-              setDraft(String(value));
+              setDraft(String(displayValue));
               setIsEditing(true);
             }}
             className="text-right text-[var(--nb-text-primary)] cursor-text px-1.5 py-0.5 border border-transparent rounded-lg hover:bg-white/[0.06]"
           >
-            {`${value}${suffix}`}
+            {`${displayValue}${units ? "" : suffix}`}
           </span>
+        )}
+
+        {units && onUnitChange && (
+          <select
+            value={unit ?? units[0]}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => onUnitChange(e.target.value as GridSizeUnit)}
+            className="bg-white/[0.06] hover:bg-white/[0.12] border border-transparent rounded px-1 py-0.5 text-xs text-[var(--nb-text-primary)] outline-none cursor-pointer"
+          >
+            {units.map((u) => (
+              <option key={u} value={u} className="bg-[var(--nb-bg-panel,#1e1e1e)] text-[var(--nb-text-primary)]">
+                {u}
+              </option>
+            ))}
+          </select>
         )}
 
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            onChange(Math.max(min, value - step));
+            onChange(round(Math.max(min, value - step)));
           }}
           disabled={value <= min}
           className="w-7 h-7 rounded flex items-center justify-center bg-transparent hover:bg-white/[0.12] disabled:opacity-30 text-[var(--nb-text-primary)] text-base font-medium transition-colors cursor-pointer"
@@ -115,7 +146,7 @@ function DimensionStepperRow({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            onChange(clamp(value + step));
+            onChange(round(clamp(value + step)));
           }}
           disabled={max !== undefined && value >= max}
           className="w-7 h-7 rounded flex items-center justify-center bg-transparent hover:bg-white/[0.12] disabled:opacity-30 text-[var(--nb-text-primary)] text-base font-medium transition-colors cursor-pointer"
@@ -127,8 +158,82 @@ function DimensionStepperRow({
   );
 }
 
+export function GridDimensionsBody({
+  gridConfig,
+  onUpdateGridConfig,
+}: {
+  gridConfig: PageGridConfig;
+  onUpdateGridConfig?: (config: Partial<PageGridConfig>) => void;
+}) {
+  const colViewPct = gridConfig.colWidthPct ?? Math.max(1, Math.round(100 / gridConfig.columns));
+  const rowViewPct = gridConfig.rowHeightPct ?? Math.max(1, Math.round(100 / gridConfig.rows));
+  const edgeGrowth = resolveEdgeGrowth(gridConfig);
+  const isFixed = edgeGrowth.mode === "fixed";
+  const colUnit = gridConfig.colWidthUnit ?? "%";
+  const colStep = colUnit === "px" ? 1 : 0.1;
+  const rowUnit = gridConfig.rowHeightUnit ?? "%";
+  const rowStep = rowUnit === "px" ? 1 : 0.1;
+
+  return (
+    <div className="flex flex-col">
+      <div
+        className="flex items-center justify-center w-full px-3 py-2.5 select-none"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <SlidingPill<"fixed" | "expand">
+          options={[
+            { value: "fixed", label: "Fixed" },
+            { value: "expand", label: "Expand" },
+          ]}
+          activeValue={edgeGrowth.mode}
+          onChange={(edgeMode) => onUpdateGridConfig?.({ edgeMode })}
+          height={34}
+          className="shrink-0"
+        />
+      </div>
+
+      {isFixed ? (
+        <>
+          <DimensionStepperRow label="Columns" value={gridConfig.columns} min={1} onChange={(columns) => onUpdateGridConfig?.({ columns })} />
+          <DimensionStepperRow label="Rows" value={gridConfig.rows} min={1} onChange={(rows) => onUpdateGridConfig?.({ rows })} />
+        </>
+      ) : (
+        <>
+          <DimensionStepperRow label="Columns to add on edge" value={edgeGrowth.addColumns} min={1} onChange={(edgeAddColumns) => onUpdateGridConfig?.({ edgeAddColumns })} />
+          <DimensionStepperRow label="Rows to add on edge" value={edgeGrowth.addRows} min={1} onChange={(edgeAddRows) => onUpdateGridConfig?.({ edgeAddRows })} />
+          <DimensionStepperRow label="Min columns" value={edgeGrowth.minColumns} min={1} max={edgeGrowth.maxColumns} onChange={(minColumns) => onUpdateGridConfig?.({ minColumns })} />
+          <DimensionStepperRow label="Max columns" value={edgeGrowth.maxColumns} min={edgeGrowth.minColumns} onChange={(maxColumns) => onUpdateGridConfig?.({ maxColumns })} />
+          <DimensionStepperRow label="Min rows" value={edgeGrowth.minRows} min={1} max={edgeGrowth.maxRows} onChange={(minRows) => onUpdateGridConfig?.({ minRows })} />
+          <DimensionStepperRow label="Max rows" value={edgeGrowth.maxRows} min={edgeGrowth.minRows} onChange={(maxRows) => onUpdateGridConfig?.({ maxRows })} />
+        </>
+      )}
+
+      <DimensionStepperRow
+        label="Column width"
+        value={colViewPct}
+        min={colStep}
+        step={colStep}
+        unit={colUnit}
+        units={WIDTH_UNITS}
+        onUnitChange={(colWidthUnit) => onUpdateGridConfig?.({ colWidthUnit })}
+        onChange={(pct) => onUpdateGridConfig?.({ colWidthPct: pct })}
+      />
+      <DimensionStepperRow
+        label="Row height"
+        value={rowViewPct}
+        min={rowStep}
+        step={rowStep}
+        unit={rowUnit}
+        units={HEIGHT_UNITS}
+        onUnitChange={(rowHeightUnit) => onUpdateGridConfig?.({ rowHeightUnit })}
+        onChange={(pct) => onUpdateGridConfig?.({ rowHeightPct: pct })}
+      />
+    </div>
+  );
+}
+
 /**
- * Button indicating grid dimensions (e.g. 12 × 24) and toggling the dimensions flyout.
+ * Button indicating grid dimensions (e.g. 12 × 24) and toggling the dimensions sidebar (desktop) or popover (mobile).
  */
 export const GridCanvasDimensionsButton = React.forwardRef<
   HTMLButtonElement,
@@ -137,10 +242,10 @@ export const GridCanvasDimensionsButton = React.forwardRef<
   const ctx = useGridCanvas();
   const gridConfig = propGridConfig ?? ctx.gridConfig;
   const onUpdateGridConfig = ctx.onUpdateGridConfig;
+  const isDesktop = ctx.isDesktop ?? true;
+  const isOptionsPanelOpen = Boolean(ctx.isOptionsPanelOpen);
   const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
-  const colViewPct = gridConfig.colWidthPct ?? Math.max(1, Math.round(100 / gridConfig.columns));
-  const rowViewPct = gridConfig.rowHeightPct ?? Math.max(1, Math.round(100 / gridConfig.rows));
-  const isOpen = Boolean(anchorEl);
+  const isOpen = isDesktop ? isOptionsPanelOpen : Boolean(anchorEl);
   const isActive = propActive !== undefined ? propActive : isOpen;
 
   return (
@@ -149,12 +254,16 @@ export const GridCanvasDimensionsButton = React.forwardRef<
         ref={ref}
         variant="default"
         onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-          setAnchorEl(isOpen ? null : e.currentTarget);
+          if (isDesktop && ctx.onToggleOptionsPanel) {
+            ctx.onToggleOptionsPanel();
+          } else {
+            setAnchorEl(anchorEl ? null : e.currentTarget);
+          }
           onToggle?.();
         }}
         className={`!h-10 !px-3 !rounded-none !border-0 !text-xs font-mono ${isActive
-            ? "!bg-white/[0.12] !text-white"
-            : "!bg-transparent hover:!bg-white/[0.08]"
+          ? "!bg-white/[0.12] !text-white"
+          : "!bg-transparent hover:!bg-white/[0.08]"
           } ${className}`}
         {...props}
       >
@@ -170,79 +279,28 @@ export const GridCanvasDimensionsButton = React.forwardRef<
         )}
       </Chip>
 
-      <PanelNavigation
-        isOpen={isOpen}
-        onClose={() => setAnchorEl(null)}
-        anchorEl={anchorEl}
-        placement="top-end"
-        title="Grid Dimensions"
-        items={[
-          {
-            id: "columns",
-            label: "Columns",
-            disableHighlight: true,
-            render: () => (
-              <DimensionStepperRow
-                label="Columns"
-                value={gridConfig.columns}
-                min={1}
-                onChange={(columns) => onUpdateGridConfig?.({ columns })}
-              />
-            ),
-          },
-          {
-            id: "rows",
-            label: "Rows",
-            disableHighlight: true,
-            render: () => (
-              <DimensionStepperRow
-                label="Rows"
-                value={gridConfig.rows}
-                min={1}
-                onChange={(rows) => onUpdateGridConfig?.({ rows })}
-              />
-            ),
-          },
-          {
-            id: "col-view-pct",
-            label: "Column % Viewable",
-            disableHighlight: true,
-            render: () => (
-              <DimensionStepperRow
-                label="Column % viewable width"
-                value={colViewPct}
-                min={1}
-                step={1}
-                suffix="%"
-                onChange={(pct) =>
-                  onUpdateGridConfig?.({
-                    colWidthPct: pct,
-                  })
-                }
-              />
-            ),
-          },
-          {
-            id: "row-view-pct",
-            label: "Row % Viewable",
-            disableHighlight: true,
-            render: () => (
-              <DimensionStepperRow
-                label="Row % viewable height"
-                value={rowViewPct}
-                min={1}
-                step={1}
-                suffix="%"
-                onChange={(pct) =>
-                  onUpdateGridConfig?.({
-                    rowHeightPct: pct,
-                  })
-                }
-              />
-            ),
-          },
-        ]}
-      />
+      {!isDesktop && (
+        <PanelNavigation
+          isOpen={Boolean(anchorEl)}
+          onClose={() => setAnchorEl(null)}
+          anchorEl={anchorEl}
+          placement="top-end"
+          title="Grid Dimensions"
+          items={[
+            {
+              id: "grid-dimensions-body",
+              label: "Grid Dimensions",
+              disableHighlight: true,
+              render: () => (
+                <GridDimensionsBody
+                  gridConfig={gridConfig}
+                  onUpdateGridConfig={onUpdateGridConfig}
+                />
+              ),
+            },
+          ]}
+        />
+      )}
     </>
   );
 });
@@ -383,22 +441,27 @@ export const GridCanvasPageSection = React.forwardRef<
                 }
               }}
               className={`group relative !h-10 !px-3 !rounded-none !border-0 !text-xs font-sans flex items-center gap-1 ${isSelected
-                  ? "!bg-white/[0.12] !text-white font-semibold"
-                  : "!bg-transparent hover:!bg-white/[0.06] !text-[var(--nb-text-secondary)]"
+                ? "!bg-white/[0.12] !text-white font-semibold"
+                : "!bg-transparent hover:!bg-white/[0.06] !text-[var(--nb-text-secondary)]"
                 }`}
             >
               {isEditing ? (
-                <input
-                  type="text"
-                  defaultValue={p.title}
-                  onBlur={(e) => onRenamePage?.(p.id, e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") onRenamePage?.(p.id, (e.target as HTMLInputElement).value);
-                  }}
-                  autoFocus
-                  onClick={(e) => e.stopPropagation()}
-                  className="bg-black/60 border border-[var(--nb-border-strong)] rounded px-1.5 py-0.5 text-xs text-[var(--nb-text-primary)] outline-none w-24 shrink-0 font-medium"
-                />
+                <span className="relative inline-flex items-center">
+                  <span className="invisible whitespace-pre select-none">{p.title}</span>
+                  <input
+                    type="text"
+                    size={1}
+                    defaultValue={p.title}
+                    onBlur={(e) => onRenamePage?.(p.id, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") onRenamePage?.(p.id, (e.target as HTMLInputElement).value);
+                      if (e.key === "Escape") onSetEditingPageId?.(null);
+                    }}
+                    autoFocus
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute inset-0 w-full h-full min-w-0 bg-transparent border-0 p-0 m-0 text-inherit font-inherit outline-none"
+                  />
+                </span>
               ) : (
                 <span
                   onDoubleClick={() => onSetEditingPageId?.(p.id)}
@@ -478,7 +541,14 @@ GridCanvasPageSection.displayName = "GridCanvasPageSection";
 export const GridCanvasToolbar = React.forwardRef<
   HTMLDivElement,
   GridCanvasToolbarProps
->(({ children, className = "", ...props }, ref) => {
+>(({ children, showAttribution = true, attributionVersion = "version", className = "", ...props }, ref) => {
+  const attributionLabel =
+    attributionVersion === "latest"
+      ? `${NOTEBOOK_PACKAGE_NAME}@latest`
+      : attributionVersion === "version"
+        ? `${NOTEBOOK_PACKAGE_NAME}@${NOTEBOOK_PACKAGE_VERSION}`
+        : NOTEBOOK_PACKAGE_NAME;
+
   return (
     <div
       ref={ref}
@@ -495,14 +565,24 @@ export const GridCanvasToolbar = React.forwardRef<
               <GridCanvasPageSection />
               <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                 <GridCanvasDimensionsButton />
-              </div>
+                {showAttribution && (
+                  <a
+                    href="https://df-script.js.org/notebook"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-10 px-2.5 flex items-center !text-xs font-sans font-medium text-[var(--nb-text-primary)] hover:bg-white/[0.08] transition-colors select-none no-underline"
+                  >
+                    {attributionLabel}
+                  </a>
+                )}
+                  </div>
             </div>
-          </div>
-        </>
+            </div>
+          </>
       )}
-    </div>
-  );
+        </div>
+      );
 });
-GridCanvasToolbar.displayName = "GridCanvasToolbar";
+      GridCanvasToolbar.displayName = "GridCanvasToolbar";
 
-export default GridCanvasToolbar;
+      export default GridCanvasToolbar;

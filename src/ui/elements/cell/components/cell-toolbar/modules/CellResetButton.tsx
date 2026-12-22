@@ -1,5 +1,5 @@
 import React from "react";
-import { RotateLeft } from "@mui/icons-material";
+import { ReplayRounded } from "@mui/icons-material";
 import { Chip } from "../../../../chip/Chip";
 import { useCellContext } from "../../../hooks/useCellContext";
 
@@ -22,7 +22,7 @@ export function CellResetButton() {
         !isEnabled ? "opacity-30 pointer-events-none" : ""
       }`}
     >
-      <RotateLeft sx={{ fontSize: 15 }} />
+      <ReplayRounded sx={{ fontSize: 17, stroke: "currentColor", strokeWidth: 0.35 }} />
     </Chip>
   );
 }

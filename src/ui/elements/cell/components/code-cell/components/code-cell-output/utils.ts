@@ -83,3 +83,15 @@ export function getVariableDisplayItems(cell: CellState): VariableDisplayItem[] 
 
   return items;
 }
+
+export function getDefaultVariableIndex(items: VariableDisplayItem[], output: unknown): number {
+  if (items.length === 0) return 0;
+  if (output !== null && output !== undefined) {
+    const matchIdx = items.findIndex((item) => !item.isConsole && item.value === output);
+    if (matchIdx !== -1) return matchIdx;
+  }
+  if (items.length > 1 && items[0].isConsole) {
+    return 1;
+  }
+  return 0;
+}

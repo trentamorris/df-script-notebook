@@ -21,14 +21,25 @@ export default function NotebookHeaderPackagesPanel({
 }: NotebookHeaderPackagesPanelProps) {
   const [isAdding, setIsAdding] = React.useState(false);
   const [newName, setNewName] = React.useState("");
-  const [newVersion, setNewVersion] = React.useState("");
-  const [isLoading, setIsLoading] = React.useState(false);
 
   const resolveAndAdd = async (name: string, version: string) => {
     const trimmedName = name.trim();
     if (!trimmedName) return;
     const resolvedVersion = version.trim() || "latest";
     onAddPackage?.(trimmedName, resolvedVersion);
+  };
+
+  const resetNewPackage = () => {
+    setNewName("");
+    setIsAdding(false);
+  };
+
+  const submitNewPackage = async () => {
+    const atIdx = newName.lastIndexOf("@");
+    const parsedName = atIdx > 0 ? newName.slice(0, atIdx) : newName;
+    const parsedVer = atIdx > 0 ? newName.slice(atIdx + 1) : "";
+    await resolveAndAdd(parsedName, parsedVer);
+    resetNewPackage();
   };
 
   const allPackages: Array<{ name: string; version: string; builtIn?: boolean }> = [
@@ -79,23 +90,11 @@ export default function NotebookHeaderPackagesPanel({
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  const atIdx = newName.lastIndexOf("@");
-                  const parsedName = atIdx > 0 ? newName.slice(0, atIdx) : newName;
-                  const parsedVer = atIdx > 0 ? newName.slice(atIdx + 1) : newVersion;
-                  await resolveAndAdd(parsedName, parsedVer);
-                  setNewName("");
-                  setNewVersion("");
-                  setIsAdding(false);
+                  await submitNewPackage();
                 }}
                 onBlur={async (e) => {
                   if (!e.currentTarget.contains(e.relatedTarget as Node) && newName.trim()) {
-                    const atIdx = newName.lastIndexOf("@");
-                    const parsedName = atIdx > 0 ? newName.slice(0, atIdx) : newName;
-                    const parsedVer = atIdx > 0 ? newName.slice(atIdx + 1) : newVersion;
-                    await resolveAndAdd(parsedName, parsedVer);
-                    setNewName("");
-                    setNewVersion("");
-                    setIsAdding(false);
+                    await submitNewPackage();
                   }
                 }}
                 className="flex items-center justify-between gap-6 w-full h-8"
@@ -108,7 +107,6 @@ export default function NotebookHeaderPackagesPanel({
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="package@latest"
-                    disabled={isLoading}
                     className="w-full min-w-0 bg-transparent border-0 text-base text-white/90 font-medium tracking-wide placeholder:text-white/35 focus:outline-none p-0"
                     autoFocus
                   />
@@ -117,7 +115,6 @@ export default function NotebookHeaderPackagesPanel({
                   {newName.trim() && (
                     <button
                       type="submit"
-                      disabled={isLoading}
                       className="w-6 h-6 flex items-center justify-center text-white/85 hover:text-white cursor-pointer shrink-0"
                     >
                       <CheckRounded sx={{ fontSize: 20 }} />
@@ -125,11 +122,7 @@ export default function NotebookHeaderPackagesPanel({
                   )}
                   <button
                     type="button"
-                    onClick={() => {
-                      setIsAdding(false);
-                      setNewName("");
-                      setNewVersion("");
-                    }}
+                    onClick={resetNewPackage}
                     className="w-6 h-6 flex items-center justify-center text-white/85 hover:text-red-400 cursor-pointer shrink-0"
                   >
                     <CloseRounded sx={{ fontSize: 20 }} />

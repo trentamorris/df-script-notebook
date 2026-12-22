@@ -7,7 +7,6 @@ export interface NotebookBodyProps
   extends Omit<CellProps, "cell" | "index" | "isActive" | "totalCells" | "isGridCanvasMode">,
     CanvasPageManagementProps {
   activeCells: CellState[];
-  isCanvas: boolean;
   activeCellId: string | null;
   gridConfig: PageGridConfig;
 }

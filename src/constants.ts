@@ -1,6 +1,10 @@
-import { CellState } from "./types";
+import { CellState, PageGridConfig } from "./types";
+import packageJson from "../package.json";
 
-export const DEFAULT_GRID_CONFIG = {
+export const NOTEBOOK_PACKAGE_NAME = packageJson.name;
+export const NOTEBOOK_PACKAGE_VERSION = packageJson.version;
+
+export const DEFAULT_GRID_CONFIG: PageGridConfig = {
   columns: 10,
   rows: 30,
   rowHeight: 48,
@@ -266,7 +270,7 @@ export const CANVAS_2_CELLS: CellState[] = [
   {
     id: "c2-setup-data",
     type: "code",
-    layout: { x: 0, y: 0, w: 10, h: 9 },
+    layout: { x: 0, y: 0, w: 12, h: 9 },
     code: `import * as aq from "arquero";
 
 const CATEGORIES = ["Electronics", "Appliances", "Furniture", "Apparel", "Tools", "Automotive", "Sports", "Beauty", "Books", "Office"];
@@ -330,7 +334,7 @@ salesDf`,
   {
     id: "c2-join-js",
     type: "code",
-    layout: { x: 0, y: 9, w: 3, h: 8 },
+    layout: { x: 0, y: 9, w: 4, h: 8 },
     code: `// 1. Standard JS Join
 const joined = sales
   .filter(s => s && s.price != null && s.price >= 20 && s.price <= 400)
@@ -365,7 +369,7 @@ joined`,
   {
     id: "c2-join-df",
     type: "code",
-    layout: { x: 3, y: 9, w: 4, h: 8 },
+    layout: { x: 4, y: 9, w: 4, h: 8 },
     code: `// 1. df-script Declarative Join (Column-oriented Hash Join with vectorized string ops)
 const cleanSalesDf = salesDf
   .filter(
@@ -396,7 +400,7 @@ joinedDf`,
   {
     id: "c2-join-aq",
     type: "code",
-    layout: { x: 7, y: 9, w: 3, h: 8 },
+    layout: { x: 8, y: 9, w: 4, h: 8 },
     code: `// 1. Arquero Join
 const joinedAq = salesAq
   .filter(d => d.price != null && d.price >= 20 && d.price <= 400)
@@ -422,7 +426,7 @@ joinedAq`,
   {
     id: "c2-groupby-js",
     type: "code",
-    layout: { x: 0, y: 17, w: 3, h: 8 },
+    layout: { x: 0, y: 17, w: 4, h: 8 },
     code: `// 2. Standard JS GroupBy
 const groups = {};
 for (const r of joined) {
@@ -444,7 +448,7 @@ Object.values(groups).sort((a, b) => b.revenue - a.revenue)`,
   {
     id: "c2-groupby-df",
     type: "code",
-    layout: { x: 3, y: 17, w: 4, h: 8 },
+    layout: { x: 4, y: 17, w: 4, h: 8 },
     code: `// 2. df-script GroupBy
 joinedDf
   .groupBy("category", "channel")
@@ -465,7 +469,7 @@ joinedDf
   {
     id: "c2-groupby-aq",
     type: "code",
-    layout: { x: 7, y: 17, w: 3, h: 8 },
+    layout: { x: 8, y: 17, w: 4, h: 8 },
     code: `// 2. Arquero GroupBy
 joinedAq
   .groupby("category", "channel")
@@ -487,7 +491,7 @@ joinedAq
   {
     id: "c2-asof-js",
     type: "code",
-    layout: { x: 0, y: 25, w: 3, h: 8 },
+    layout: { x: 0, y: 25, w: 4, h: 8 },
     code: `// 3. Standard JS Asof Lookup
 trades.map(t => {
   let latest = null;
@@ -511,7 +515,7 @@ trades.map(t => {
   {
     id: "c2-asof-df",
     type: "code",
-    layout: { x: 3, y: 25, w: 4, h: 8 },
+    layout: { x: 4, y: 25, w: 4, h: 8 },
     code: `// 3. df-script Declarative joinAsof
 const asofDf = tradesDf
   .joinAsof(quotesDf, {
@@ -536,7 +540,7 @@ asofDf`,
   {
     id: "c2-asof-aq",
     type: "code",
-    layout: { x: 7, y: 25, w: 3, h: 8 },
+    layout: { x: 8, y: 25, w: 4, h: 8 },
     code: `// 3. Arquero Lookup (via join_left + filter)
 tradesAq
   .join_left(quotesAq, "symbol")
